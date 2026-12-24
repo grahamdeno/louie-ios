@@ -5,7 +5,7 @@ enum Show: Hashable { case all, learning, favorites, sets }
 
 private let tints: [UInt32] = [0x2F5D62, 0x6B3E2E, 0x3D4A6B, 0x5A5A2E, 0x5B3456, 0x40513B, 0x6B5A2E, 0x2E4F6B]
 
-func tint(_ title: String) -> Color {
+func tileColor(_ title: String) -> Color {
     var h: UInt32 = 0
     for c in title.utf16 { h = h &* 31 &+ UInt32(c) }
     return Color(Ink.pair(tints[Int(h % 8)], tints[Int(h % 8)]))
@@ -20,7 +20,7 @@ struct LetterTile: View {
         Text(title.trimmingCharacters(in: .whitespaces).prefix(1).uppercased())
             .font(.custom(Face.title.rawValue, fixedSize: size * 0.42)).foregroundStyle(.white)
             .frame(width: size, height: size)
-            .background(tint(title), in: RoundedRectangle(cornerRadius: round ? size / 2 : 6))
+            .background(tileColor(title), in: RoundedRectangle(cornerRadius: round ? size / 2 : 6))
             .accessibilityHidden(true)
     }
 }

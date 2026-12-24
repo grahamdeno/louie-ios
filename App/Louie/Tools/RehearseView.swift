@@ -60,6 +60,7 @@ struct RehearseView: View {
         .background(Grain())
         .onDisappear { m.stop() }
         .onChange(of: phase) { _, p in if p == .background { m.stop() } }
+        .alert("No sound right now", isPresented: $m.refused) { Button("OK") {} } message: { Text(noSound) }
         .fullScreenCover(isPresented: $tuning) { TunerView() }
     }
 
@@ -73,11 +74,13 @@ final class Metronome: ObservableObject {
     @Published private(set) var beats = 4
     @Published private(set) var on = false
     @Published private(set) var lit: Int?
+    @Published var refused = false
     private let player = BeatPlayer()
     private var taps: [Double] = []
 
     init() {
         player.onBeat = { [weak self] i in MainActor.assumeIsolated { if self?.on == true { self?.lit = i } } }
+        player.onRefused = { [weak self] in MainActor.assumeIsolated { self?.refused = true } }
         player.onCut = { [weak self] in MainActor.assumeIsolated { self?.stop() } }
     }
 

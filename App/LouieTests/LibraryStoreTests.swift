@@ -139,6 +139,15 @@ final class LibraryStoreTests: XCTestCase {
         XCTAssertTrue(store.trash.isEmpty)
     }
 
+    func testRecentlyDeletedSongsAreKeptThroughAnImport() throws {
+        let store = LibraryStore(folder: folder)
+        XCTAssertTrue(store.take(try only("Gone")))
+        store.deleteSong("x")
+        XCTAssertTrue(store.take(try demo()))
+        XCTAssertTrue(store.goBack(to: try XCTUnwrap(store.copies.first)))
+        XCTAssertEqual(store.trash.count, 1)
+    }
+
     func testAChangeIsSavedWhenTheAppGoesAway() throws {
         let store = LibraryStore(folder: folder)
         store.add(newSong(id: "n", title: "New", artist: "", body: "G C\nla", settings: store.settings, created: isoNow()))

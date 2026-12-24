@@ -9,6 +9,7 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
     @Published private(set) var picked: Int?
     @Published private(set) var playedThrough = false
     @Published private(set) var pass = 0
+    @Published var refused = false
 
     let sheet = SheetView()
     var onPlayed: () -> Void = {}
@@ -30,6 +31,7 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
         sheet.accessibilityIdentifier = "sheet"
         sheet.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
         sheet.onActivate = { [weak self] row in self?.playFrom(row) }
+        beats.onRefused = { [weak self] in MainActor.assumeIsolated { self?.refused = true } }
         beats.onCut = { [weak self] in MainActor.assumeIsolated { self?.stop() } }
         sheet.onMeasure = { [weak self] in self?.measured() }
     }

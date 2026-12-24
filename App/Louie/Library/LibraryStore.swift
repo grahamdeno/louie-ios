@@ -111,7 +111,10 @@ final class LibraryStore: ObservableObject {
 
     /// Removes cover files left from before an import, once neither the library nor its copy names them.
     private func tidyCovers() {
-        for name in (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [] where name.hasPrefix("covers-") && name != coverName {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        // a damaged library that was kept may still need its covers
+        if names.contains(where: { $0.hasPrefix("library-damaged") }) { return }
+        for name in names where name.hasPrefix("covers-") && name != coverName {
             try? FileManager.default.removeItem(at: folder.appendingPathComponent(name))
         }
     }
@@ -211,7 +214,7 @@ final class LibraryStore: ObservableObject {
     private func replaceAll(data new: Json, extras newExtras: [String: Json], covers newCovers: Json) -> Bool {
         flush()
         guard mayWrite else { problem = "Louie couldn't open your present library, so it won't replace it. Close Louie and open it again."; return false }
-        if !songs.isEmpty || !sets.isEmpty {
+        if !songs.isEmpty || !sets.isEmpty || !trash.isEmpty {
             do { try keepPresent() } catch {
                 problem = "Louie couldn't keep a copy of your present library, so nothing was changed. The phone may be full."
                 return false

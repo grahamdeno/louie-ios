@@ -50,9 +50,9 @@ final class Microphone: @unchecked Sendable {
     }
 
     /// Plays a sound while listening, at a second of the clock or now.
-    func play(_ b: AVAudioPCMBuffer?, at second: Double? = nil) {
+    func play(_ b: AVAudioPCMBuffer?, at second: Double? = nil, insteadOfLast: Bool = false) {
         guard on, engine.isRunning, let b = b else { return }
-        player.scheduleBuffer(b, at: second.map { AVAudioTime(hostTime: AVAudioTime.hostTime(forSeconds: $0)) }, completionHandler: nil)
+        player.scheduleBuffer(b, at: second.map { AVAudioTime(hostTime: AVAudioTime.hostTime(forSeconds: $0)) }, options: insteadOfLast ? .interrupts : [], completionHandler: nil)
         if !player.isPlaying { player.play() }
     }
 

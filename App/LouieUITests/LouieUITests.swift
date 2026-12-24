@@ -100,6 +100,35 @@ final class LouieUITests: XCTestCase {
         XCTAssertEqual(key.value as? String, "Ab")
     }
 
+    /// Every page that isn't on the main path opens and comes back.
+    func testTheOtherPagesOpen() {
+        open(["-demo", "-testTools"], ["LOUIE_TAB": "me"])
+        for (row, title) in [("Guitar recorder", "Take 1 of 42"), ("Click delay", "Start")] {
+            let b = app.buttons[row]
+            if !b.waitForExistence(timeout: 5) || !b.isHittable { app.swipeUp() }
+            b.tap()
+            XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 5) || app.buttons[title].exists, row)
+            app.navigationBars.buttons.firstMatch.tap()
+        }
+        app.tabBars.buttons["Songbook"].tap()
+        app.buttons["Sets, 1"].tap()
+        app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Porch night'")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["Add songs"].waitForExistence(timeout: 5))
+    }
+
+    /// Going around one part: choose it, play, and the page comes back to its start.
+    func testPracticingAPartGoesAround() {
+        open(["-demo", "-practice"], ["LOUIE_SONG": "lantern"])
+        let part = app.buttons["Chorus"]
+        XCTAssertTrue(part.waitForExistence(timeout: 5))
+        part.tap()
+        app.buttons["Done"].tap()
+        app.buttons["play"].tap()
+        let around = app.buttons["Loop, time 2"]
+        XCTAssertTrue(around.waitForExistence(timeout: 40))
+        XCTAssertEqual(app.buttons["play"].label, "Pause", "it keeps going around")
+    }
+
     /// Apple's own checks: contrast, small targets, clipped text, missing names.
     func testAccessibilityAudit() throws {
         continueAfterFailure = true

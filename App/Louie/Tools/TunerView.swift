@@ -121,13 +121,14 @@ final class TunerModel: ObservableObject {
         guard let notes = tunings[tuning]?.notes, notes.indices.contains(i) else { return }
         let f = noteFreq(notes[i], a4)
         let b = PhoneSound.make(2.1) { t in (0.5 * asin(sin(2 * .pi * f * t)) * 0.64 + 0.18 * sin(4 * .pi * f * t) + 0.08 * sin(6 * .pi * f * t)) * PhoneSound.swell(t, peak: 0.6, rise: 0.01, len: 2.1) }
-        if mic.on { mic.play(b) } else {
+        // a new tone cuts off the last, so the tuner's silence covers all of it
+        if mic.on { mic.play(b, insteadOfLast: true) } else {
             do {
                 try PhoneSound.forPlaying()
                 let e = toneEngine ?? AVAudioEngine()
                 if toneEngine == nil { e.attach(tones); e.connect(tones, to: e.mainMixerNode, format: b?.format); toneEngine = e }
                 if !e.isRunning { try e.start() }
-                if let b = b { tones.scheduleBuffer(b, completionHandler: nil); tones.play() }
+                if let b = b { tones.scheduleBuffer(b, at: nil, options: .interrupts, completionHandler: nil); tones.play() }
             } catch {}
         }
         q.async { self.deafUntil = CACurrentMediaTime() + 2.3; self.ear.pick(i); self.show([]) }

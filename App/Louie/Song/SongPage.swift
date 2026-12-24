@@ -32,7 +32,7 @@ struct SongPage: View {
             // the song fades out behind the bar instead of showing below it
             .background(alignment: .bottom) {
                 LinearGradient(colors: [Color.base.opacity(0), Color.base, Color.base], startPoint: .top, endPoint: .bottom)
-                    .frame(height: 84).ignoresSafeArea().allowsHitTesting(false)
+                    .ignoresSafeArea(edges: .bottom).frame(height: 84).allowsHitTesting(false)
             }
         }
         // and never runs under the clock
@@ -47,6 +47,7 @@ struct SongPage: View {
         .onChange(of: song) { _, _ in setPace(); drawHead() }
         .onChange(of: store.settings) { _, _ in setPace() }
         .onChange(of: phase) { _, p in if p == .background { stage.left() } }
+        .alert("No sound right now", isPresented: $stage.refused) { Button("OK") {} } message: { Text(noSound) }
         .sheet(isPresented: $tools) { ToolsSheet(id: id, edit: { stage.stop(); tools = false; editing = true }, tune: { stage.stop(); tools = false; tuning = true }) }
         .sheet(isPresented: $practice) { PracticeSheet(id: id) }
         .sheet(isPresented: $editing) { EditSongView(id: id) }
@@ -139,7 +140,7 @@ struct SongPage: View {
             .accessibilityLabel(stage.playing ? "Pause" : "Play").accessibilityIdentifier("play")
             HStack(spacing: 0) {
                 Button { practice = true } label: { knob("repeat", p.loop != nil ? (stage.pass > 0 ? "Loop \(stage.pass + 1)" : "Loop on") : "Loop", on: p.loop != nil) }
-                    .accessibilityLabel(p.loop != nil ? "Loop, on" : "Loop")
+                    .accessibilityLabel(p.loop == nil ? "Loop" : stage.pass > 0 ? "Loop, time \(stage.pass + 1)" : "Loop, on")
                 Button { tools = true } label: { knob("slider.horizontal.3", "Tools") }.accessibilityIdentifier("tools")
             }
         }

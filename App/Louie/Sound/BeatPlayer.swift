@@ -1,6 +1,8 @@
 import AVFoundation
 import LouieEngine
 
+let noSound = "The phone is using the sound for something else, such as a call. Try again when it's free."
+
 /// What the beat sounds like. Stored as the web app stores it: `metronome` on or off, `metroSound` "click" or anything else.
 enum BeatSound: String {
     case off, kick, click
@@ -73,6 +75,8 @@ final class BeatPlayer: @unchecked Sendable {
     var onBeat: ((Int) -> Void)?
     /// Called on the main queue when the phone took the sound away, such as for a call.
     var onCut: (() -> Void)?
+    /// Called on the main queue when the phone wouldn't let the sound start.
+    var onRefused: (() -> Void)?
 
     private let lock = NSLock()
     private var _running = false
@@ -128,7 +132,7 @@ final class BeatPlayer: @unchecked Sendable {
             self.spb = max(0.1, seconds)
             self.beat = 0
             self.next = at + 0.02
-            guard self.wake() else { self.cut(); return }
+            guard self.wake() else { self.cut(); DispatchQueue.main.async { self.onRefused?() }; return }
             let t = DispatchSource.makeTimerSource(queue: self.q)
             t.schedule(deadline: .now(), repeating: .milliseconds(25))
             t.setEventHandler { [weak self] in self?.fill() }

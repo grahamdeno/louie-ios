@@ -5,8 +5,9 @@ import AVFoundation
 final class Microphone: @unchecked Sendable {
     enum Trouble: Error { case notAllowed, unavailable }
 
-    private let engine = AVAudioEngine()
-    private let player = AVAudioPlayerNode()
+    // made anew each time: an old engine can remember a microphone that is gone
+    private var engine = AVAudioEngine()
+    private var player = AVAudioPlayerNode()
     private(set) var on = false
     private var watchers: [NSObjectProtocol] = []
     /// The phone took the sound away (a call, another app): the microphone is off.
@@ -26,13 +27,13 @@ final class Microphone: @unchecked Sendable {
         guard !on else { return }
         guard Self.allowed == true else { throw Trouble.notAllowed }
         try PhoneSound.forListening()
+        engine = AVAudioEngine()
+        player = AVAudioPlayerNode()
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else { throw Trouble.unavailable }
-        if player.engine == nil {
-            engine.attach(player)
-            engine.connect(player, to: engine.mainMixerNode, format: AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 1))
-        }
+        engine.attach(player)
+        engine.connect(player, to: engine.mainMixerNode, format: AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 1))
         input.installTap(onBus: 0, bufferSize: 2048, format: format) { b, when in
             guard let d = b.floatChannelData else { return }
             hear(Array(UnsafeBufferPointer(start: d[0], count: Int(b.frameLength))), format.sampleRate, AVAudioTime.seconds(forHostTime: when.hostTime))
@@ -44,7 +45,7 @@ final class Microphone: @unchecked Sendable {
             c.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] n in
                 if n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt == AVAudioSession.InterruptionType.began.rawValue { self?.cut() }
             },
-            c.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in self?.cut() }
+            c.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in if self?.engine.isRunning == false { self?.cut() } }
         ]
     }
 

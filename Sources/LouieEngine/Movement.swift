@@ -98,6 +98,8 @@ public final class PageMover {
     public private(set) var playing = false
     /// The number showing in the count-in, or nil.
     public private(set) var counting: Int?
+    /// Whether this play begins with a count-in, or is in one now.
+    public var countsIn: Bool { countFrom != nil }
     /// Times the practiced section has gone around since Play.
     public private(set) var pass = 0
 

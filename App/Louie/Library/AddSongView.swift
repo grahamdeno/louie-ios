@@ -89,7 +89,7 @@ struct EditSongView: View {
                         }
                         .buttonStyle(.borderless).frame(minHeight: 44)
                     }
-                    Picker("Beats in a bar", selection: $beats) { ForEach([2, 3, 4, 5, 6, 7], id: \.self) { Text("\($0)") } }
+                    Picker("Beats in a bar", selection: $beats) { ForEach([2, 3, 4, 5, 6, 7] + (beats > 7 || beats < 2 ? [beats] : []), id: \.self) { Text("\($0)") } }
                 }
                 Section("Words and chords") { SongTextEditor(text: $words) }
             }
@@ -110,7 +110,7 @@ struct EditSongView: View {
         artist = s["artist"]?.stringValue ?? ""
         words = s["body"]?.stringValue ?? ""
         bpm = s["bpm"]?.numberValue.map { String(Int($0)) } ?? ""
-        beats = min(7, max(2, s["beats"]?.intValue ?? 4))
+        beats = SongPace(song: s, settings: store.settings).beats
     }
 
     private func save() {
@@ -121,6 +121,8 @@ struct EditSongView: View {
             if s["body"] != .string(words) {
                 s["body"] = .string(words)
                 s["loop"] = nil // its line numbers belonged to the old words
+                // the player's own words are never lined up again by the lyrics lookup
+                if s["spots"] != nil || s["ai"] == .string("chart") { s["spots"] = .string("mine") }
             }
             if let b = Double(bpm), b > 0 { s["bpm"] = .number(min(260, max(30, b.rounded()))) } else { s["bpm"] = nil }
             if beats != 4 || s["beats"] != nil { s["beats"] = .num(beats) }

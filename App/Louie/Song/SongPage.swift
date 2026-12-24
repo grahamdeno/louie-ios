@@ -40,7 +40,7 @@ struct SongPage: View {
         .onChange(of: song) { _, _ in setPace(); drawHead() }
         .onChange(of: store.settings) { _, _ in setPace() }
         .onChange(of: phase) { _, p in if p == .background { stage.left() } }
-        .sheet(isPresented: $tools) { ToolsSheet(id: id, edit: { tools = false; editing = true }, tune: { tools = false; tuning = true }) }
+        .sheet(isPresented: $tools) { ToolsSheet(id: id, edit: { stage.stop(); tools = false; editing = true }, tune: { stage.stop(); tools = false; tuning = true }) }
         .sheet(isPresented: $practice) { PracticeSheet(id: id) }
         .sheet(isPresented: $editing) { EditSongView(id: id) }
         .fullScreenCover(isPresented: $tuning) { TunerView(tuning: song["tuning"]?.stringValue ?? "standard") }
@@ -56,7 +56,6 @@ struct SongPage: View {
     private func open() {
         draw()
         store.editSong(id) { $0["opened"] = .number(Clock.phone.now) }
-        stage.onPlayed = { [store] in store.played(id) }
         #if DEBUG
         if Demo.flag("-play") { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { stage.play() } }
         if Demo.flag("-tools") { tools = true }
@@ -66,14 +65,16 @@ struct SongPage: View {
 
     private func draw() {
         guard let song = store.song(id) else { return }
-        stage.show(SongSheet(song), size: min(1.6, max(0.5, song["size"]?.numberValue ?? 0.5)), beatsInBar: song["beats"]?.intValue ?? 4)
+        // only the song's id: holding the page itself here would keep it in memory for good
+        stage.onPlayed = { [store, name = id] in store.played(name) }
+        stage.show(SongSheet(song), size: min(1.6, max(0.5, song["size"]?.numberValue ?? 0.5)), beatsInBar: SongPace(song: song, settings: store.settings).beats)
         drawHead()
         setPace()
     }
 
     private func drawHead() {
         guard let song = store.song(id) else { return }
-        let view = AnyView(SongHead(song: song, back: { dismiss() }).environmentObject(store))
+        let view = AnyView(SongHead(song: song, back: { [dismiss] in dismiss() }).environmentObject(store))
         if let h = head { h.rootView = view } else {
             let h = UIHostingController(rootView: view)
             h.safeAreaRegions = []

@@ -66,6 +66,13 @@ final class SheetRow: UIView {
     /// Each segment's left edge, as a share of the row's width.
     private(set) var along: [Double] = []
     private(set) var barShown = true
+    /// VoiceOver's double tap.
+    var onActivate: (() -> Void)?
+    override func accessibilityActivate() -> Bool {
+        guard played, let go = onActivate else { return false }
+        go()
+        return true
+    }
 
     init(block: Block, chords: [SheetChord], beats: Int, size: CGFloat) {
         self.block = block
@@ -211,6 +218,7 @@ final class SheetView: UIScrollView {
     var barHeight: CGFloat = 120 { didSet { if barHeight != oldValue { setNeedsLayout() } } }
     private(set) var playing = false
     var onMeasure: () -> Void = {}
+    var onActivate: (Int) -> Void = { _ in }
     private let margin: CGFloat = 20
 
     override init(frame: CGRect) {
@@ -244,6 +252,7 @@ final class SheetView: UIScrollView {
             let mine = chords.filter { $0.row == i }
             let r = SheetRow(block: b, chords: mine, beats: beats, size: size)
             r.firstChord = first
+            r.onActivate = { [weak self] in self?.onActivate(i) }
             first += mine.count
             addSubview(r)
             return r
@@ -314,6 +323,7 @@ final class SheetView: UIScrollView {
             r.color(Ink.text)
             r.paint(chord: nil, share: 0, playing: false)
             r.accessibilityHint = r.played ? "Double tap to play from this line" : nil
+            if r.played { r.accessibilityTraits = i == picked ? [.staticText, .selected] : .staticText }
             if i == picked { mark(r, 25.0 / 28) }
         }
         if picked == nil { side.isHidden = true }

@@ -6,6 +6,7 @@ struct RehearseView: View {
     @EnvironmentObject private var store: LibraryStore
     @StateObject private var m = Metronome()
     @State private var tuning = false
+    @Environment(\.scenePhase) private var phase
 
     var body: some View {
         ScrollView {
@@ -56,6 +57,7 @@ struct RehearseView: View {
         }
         .background(Grain())
         .onDisappear { m.stop() }
+        .onChange(of: phase) { _, p in if p == .background { m.stop() } }
         .fullScreenCover(isPresented: $tuning) { TunerView() }
     }
 
@@ -72,7 +74,10 @@ final class Metronome: ObservableObject {
     private let player = BeatPlayer()
     private var taps: [Double] = []
 
-    init() { player.onBeat = { [weak self] i in MainActor.assumeIsolated { if self?.on == true { self?.lit = i } } } }
+    init() {
+        player.onBeat = { [weak self] i in MainActor.assumeIsolated { if self?.on == true { self?.lit = i } } }
+        player.onCut = { [weak self] in MainActor.assumeIsolated { self?.stop() } }
+    }
 
     func set(_ v: Int) {
         bpm = min(260, max(30, v))

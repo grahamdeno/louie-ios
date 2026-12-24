@@ -5,10 +5,11 @@ import LouieEngine
 //
 //   library.json        the library, any backup fields Louie doesn't know, and when it was saved
 //   library-copy.json   the library as it was the last time the app opened it safely
-//   covers.json         set covers, written only when they change
-//   kept/               the library as it was before each import or restore, newest five
+//   covers-*.json       set covers, written only when they change; library.json names the one it goes with
+//   kept/               the library as it was before each import or restore, newest five;
+//                       each file's name says when, how many songs and how many sets
 
-struct SavedCopy: Identifiable, Equatable {
+struct SavedCopy: Identifiable, Hashable {
     let url: URL
     let when: Date
     let songs: Int
@@ -71,6 +72,8 @@ final class LibraryStore: ObservableObject {
 
     private var extras: [String: Json] = [:]
     private var covers: Json = .object([:])
+    /// The name of the file the covers are in; empty for none.
+    private var coverName = ""
     /// False while the saved file can't be opened, so a good library is never written over.
     private var mayWrite = true
     private let folder: URL
@@ -79,7 +82,7 @@ final class LibraryStore: ObservableObject {
 
     private var main: URL { folder.appendingPathComponent("library.json") }
     private var copy: URL { folder.appendingPathComponent("library-copy.json") }
-    private var coverFile: URL { folder.appendingPathComponent("covers.json") }
+    private func coverFile(_ name: String) -> URL { folder.appendingPathComponent(name) }
     private var keptFolder: URL { folder.appendingPathComponent("kept", isDirectory: true) }
 
     init(folder: URL? = nil) {
@@ -91,17 +94,31 @@ final class LibraryStore: ObservableObject {
 
     // MARK: Opening
 
-    private struct Stored { var data: Json; var extras: [String: Json] }
+    private struct Stored { var data: Json; var extras: [String: Json]; var coverName: String }
 
     nonisolated private static func parse(_ bytes: Data) -> Stored? {
         guard let j = try? Json.parse(String(decoding: bytes, as: UTF8.self)), let lib = j["library"], lib["songs"]?.arrayValue != nil else { return nil }
-        return Stored(data: migrate(lib, .phone), extras: j["extras"]?.objectValue ?? [:])
+        return Stored(data: migrate(lib, .phone), extras: j["extras"]?.objectValue ?? [:], coverName: j["coverFile"]?.stringValue ?? "")
+    }
+
+    private func open(_ s: Stored) {
+        data = s.data
+        extras = s.extras
+        // a plain file name in this folder, never a path
+        coverName = s.coverName.hasPrefix("covers-") && !s.coverName.contains("/") ? s.coverName : ""
+        covers = coverName.isEmpty ? .object([:]) : (try? Data(contentsOf: coverFile(coverName))).flatMap { try? Json.parse(String(decoding: $0, as: UTF8.self)) } ?? .object([:])
+    }
+
+    /// Removes cover files left from before an import, once neither the library nor its copy names them.
+    private func tidyCovers() {
+        for name in (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [] where name.hasPrefix("covers-") && name != coverName {
+            try? FileManager.default.removeItem(at: folder.appendingPathComponent(name))
+        }
     }
 
     private func load() {
         let fm = FileManager.default
         mayWrite = true
-        covers = (try? Data(contentsOf: coverFile)).flatMap { try? Json.parse(String(decoding: $0, as: UTF8.self)) } ?? .object([:])
         listCopies()
         let haveMain = fm.fileExists(atPath: main.path)
         if haveMain {
@@ -111,17 +128,15 @@ final class LibraryStore: ObservableObject {
                 return
             }
             if let s = Self.parse(bytes) {
-                data = s.data
-                extras = s.extras
-                try? replace(copy, with: bytes)
+                open(s)
+                if (try? replace(copy, with: bytes)) != nil { tidyCovers() }
                 return
             }
             // keep the damaged file: it may still hold songs
             try? fm.copyItem(at: main, to: folder.appendingPathComponent("library-damaged-\(Int(Date().timeIntervalSince1970)).json"))
         }
         if fm.fileExists(atPath: copy.path), let bytes = try? Data(contentsOf: copy), let s = Self.parse(bytes) {
-            data = s.data
-            extras = s.extras
+            open(s)
             problem = haveMain ? "Your saved library was damaged, so Louie opened the copy from the last time it was opened. The damaged file is kept on this phone." : nil
         } else if haveMain {
             problem = "Your saved library was damaged and Louie couldn't open it. The damaged file is kept on this phone. If you have a backup, import it under Me."
@@ -130,8 +145,8 @@ final class LibraryStore: ObservableObject {
 
     // MARK: Saving
 
-    nonisolated private static func pack(_ data: Json, _ extras: [String: Json]) -> Data {
-        Data(Json.object(["v": .num(1), "savedAt": .string(isoNow()), "extras": .object(extras), "library": data]).stringify().utf8)
+    nonisolated private static func pack(_ data: Json, _ extras: [String: Json], _ coverName: String) -> Data {
+        Data(Json.object(["v": .num(1), "savedAt": .string(isoNow()), "extras": .object(extras), "coverFile": .string(coverName), "library": data]).stringify().utf8)
     }
 
     nonisolated private func replace(_ url: URL, with bytes: Data) throws {
@@ -163,9 +178,10 @@ final class LibraryStore: ObservableObject {
         guard mayWrite else { return false }
         let d = data
         let x = extras
+        let c = coverName
         let url = main
         let job = { [weak self] () -> Bool in
-            do { try self?.replace(url, with: Self.pack(d, x)); return true } catch {
+            do { try self?.replace(url, with: Self.pack(d, x, c)); return true } catch {
                 Task { @MainActor in self?.problem = "Louie couldn't save your last change. The phone may be full. Free some space, then try again." }
                 return false
             }
@@ -201,40 +217,42 @@ final class LibraryStore: ObservableObject {
                 return false
             }
         }
-        let was = (data, extras, covers)
-        (data, extras, covers) = (new, newExtras, newCovers)
-        do { try replace(coverFile, with: Data(newCovers.stringify().utf8)) } catch {
-            (data, extras, covers) = was
+        let was = (data, extras, covers, coverName)
+        // the covers go to a file of their own first; the library names it when it is saved, so the two can't be mixed up
+        let name = newCovers.objectValue?.isEmpty == false ? "covers-\(UUID().uuidString).json" : ""
+        do { if !name.isEmpty { try replace(coverFile(name), with: Data(newCovers.stringify().utf8)) } } catch {
             problem = "Louie couldn't save the import, so your library is as it was. The phone may be full."
             return false
         }
+        (data, extras, covers, coverName) = (new, newExtras, newCovers, name)
         if !write(wait: true) {
-            (data, extras, covers) = was
-            try? replace(coverFile, with: Data(covers.stringify().utf8))
+            (data, extras, covers, coverName) = was
+            if !name.isEmpty { try? FileManager.default.removeItem(at: coverFile(name)) }
             problem = "Louie couldn't save the import, so your library is as it was. The phone may be full."
             return false
         }
+        // the oldest copies go only once the new library is safely saved
+        for old in copies.dropFirst(5) { try? FileManager.default.removeItem(at: old.url) }
         listCopies()
         return true
     }
 
     private func keepPresent() throws {
-        let j = Json.object(["v": .num(1), "savedAt": .string(isoNow()), "extras": .object(extras), "library": data, "covers": covers,
-                             "songs": .num(songs.count), "sets": .num(sets.count)])
-        let name = "library-\(Int(Date().timeIntervalSince1970 * 1000)).json"
+        // the same library twice would push an older one out
+        if let newest = copies.first, let bytes = try? Data(contentsOf: newest.url), let j = try? Json.parse(String(decoding: bytes, as: UTF8.self)),
+           j["library"] == data, j["extras"] == .object(extras), j["covers"] == covers { return }
+        let j = Json.object(["v": .num(1), "savedAt": .string(isoNow()), "extras": .object(extras), "library": data, "covers": covers])
+        let name = "library-\(Int(Date().timeIntervalSince1970 * 1000))-\(songs.count)-\(sets.count).json"
         try replace(keptFolder.appendingPathComponent(name), with: Data(j.stringify().utf8))
-        listCopies()
-        for old in copies.dropFirst(5) { try? FileManager.default.removeItem(at: old.url) }
         listCopies()
     }
 
     private func listCopies() {
         let files = (try? FileManager.default.contentsOfDirectory(at: keptFolder, includingPropertiesForKeys: nil)) ?? []
         copies = files.compactMap { url in
-            let name = url.deletingPathExtension().lastPathComponent
-            guard name.hasPrefix("library-"), let ms = Double(name.dropFirst(8)), let bytes = try? Data(contentsOf: url),
-                  let j = try? Json.parse(String(decoding: bytes, as: UTF8.self)) else { return nil }
-            return SavedCopy(url: url, when: Date(timeIntervalSince1970: ms / 1000), songs: j["songs"]?.intValue ?? 0, sets: j["sets"]?.intValue ?? 0)
+            let parts = url.deletingPathExtension().lastPathComponent.split(separator: "-")
+            guard parts.count == 4, parts[0] == "library", let ms = Double(parts[1]), let songs = Int(parts[2]), let sets = Int(parts[3]) else { return nil }
+            return SavedCopy(url: url, when: Date(timeIntervalSince1970: ms / 1000), songs: songs, sets: sets)
         }.sorted { $0.when > $1.when }
     }
 

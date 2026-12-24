@@ -21,6 +21,7 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
     private var countIn = true
     private var beat = BeatSound.off
     private var dropOut = false
+    private var pickedAt: CGFloat = 0
     private let beats = BeatPlayer()
 
     override init() {
@@ -28,6 +29,8 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
         sheet.delegate = self
         sheet.accessibilityIdentifier = "sheet"
         sheet.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
+        sheet.onActivate = { [weak self] row in self?.playFrom(row) }
+        beats.onCut = { [weak self] in MainActor.assumeIsolated { self?.stop() } }
         sheet.onMeasure = { [weak self] in self?.measured() }
     }
 
@@ -76,15 +79,13 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
         finder.forget()
         let t = now
         let y = Double(sheet.contentOffset.y)
-        let first = sheet.page.rows.firstIndex { $0.played }.map { sheet.page.scroll(toRow: $0) } ?? 0
-        let atTop = y <= first + Double(sheet.bounds.height) * 0.4
         let target = m.start(at: t, scrollY: y, countIn: countIn, fromRow: picked)
         playing = true
         picked = nil
         pass = 0
         handled = false
         if let to = target { glide(to: to) }
-        if countIn && atTop { startBeat(at: t, countIn: true) }
+        if m.countsIn { startBeat(at: t, countIn: true) }
         UIApplication.shared.isIdleTimerDisabled = true
         link?.invalidate()
         let l = CADisplayLink(target: self, selector: #selector(frame))
@@ -164,18 +165,26 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
         if let p = finder.place(sheet.page, scrollY: Double(sheet.contentOffset.y)) { sheet.paint(p) }
     }
 
+    /// Scrolling on moves past a picked line; a nudge keeps it.
+    func scrollViewDidScroll(_ s: UIScrollView) {
+        if !playing, picked != nil, abs(s.contentOffset.y - pickedAt) > 40 { picked = nil; sheet.rest(nil) }
+    }
+
     func scrollViewDidEndScrollingAnimation(_ s: UIScrollView) { gliding = false }
 
     @objc private func tapped(_ g: UITapGestureRecognizer) {
         if playing { stop(); return }
         guard let r = sheet.row(at: g.location(in: sheet)) else { return }
         picked = picked == r ? nil : r
+        pickedAt = sheet.contentOffset.y
         tap()
         sheet.rest(picked)
     }
 
     /// Asked by VoiceOver, which can't tap between lines.
-    func playFrom(_ row: Int) { picked = row; play() }
+    func playFrom(_ row: Int) {
+        if playing { stop() } else { picked = row; play() }
+    }
 }
 
 struct SheetHost: UIViewRepresentable {

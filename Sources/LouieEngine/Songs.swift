@@ -145,7 +145,8 @@ public func sortSongs(_ songs: [Json], _ mode: String) -> [Json] {
 }
 
 /// Songs whose title or artist holds the words, then songs that sing them, each with the line that matched.
-public func searchSongs(_ songs: [Json], _ query: String) -> [(song: Json, line: String?)] {
+/// `sungLines` answers a song's lines from its words; pass one that remembers them to search a big library quickly.
+public func searchSongs(_ songs: [Json], _ query: String, sungLines: (String) -> [String] = sungLines) -> [(song: Json, line: String?)] {
     let q = jsTrim(joinWS(query)).lowercased()
     if q.isEmpty { return songs.map { ($0, nil) } }
     var named: [(song: Json, line: String?)] = []
@@ -154,17 +155,19 @@ public func searchSongs(_ songs: [Json], _ query: String) -> [(song: Json, line:
         let name = (s["title"]?.stringValue ?? "") + " " + (s["artist"]?.stringValue ?? "")
         if name.lowercased().contains(q) { named.append((s, nil)); continue }
         guard jsLen(q) >= 3, let body = s["body"]?.stringValue else { continue }
-        let hit = parseBlocks(body).lazy.compactMap { b -> String? in
-            switch b {
-            case .pair, .lyric:
-                let line = rowText(b)
-                return line.lowercased().contains(q) ? line : nil
-            default: return nil
-            }
-        }.first
-        if let line = hit { sung.append((s, line)) }
+        if let line = sungLines(body).first(where: { $0.lowercased().contains(q) }) { sung.append((s, line)) }
     }
     return named + sung
+}
+
+/// The lines of a song that are sung, without their chords.
+public func sungLines(_ body: String) -> [String] {
+    parseBlocks(body).compactMap { b in
+        switch b {
+        case .pair, .lyric: return rowText(b)
+        default: return nil
+        }
+    }
 }
 
 /// The song with one more play, now.

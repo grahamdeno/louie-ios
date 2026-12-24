@@ -85,7 +85,7 @@ struct SongbookView: View {
             if show == .learning { s = s.filter { $0["status"]?.stringValue == "learning" } }
             if show == .favorites { s = s.filter { $0["favorite"]?.boolValue == true } }
         }
-        return searchSongs(sortSongs(s, sort), words)
+        return searchSongs(sortSongs(s, sort), words, sungLines: SungLines.of)
     }
 
     var body: some View {
@@ -253,6 +253,19 @@ struct SongbookView: View {
         if Demo.flag("-tuner") { tuning = true }
         if Demo.flag("-add") { adding = true }
         #endif
+    }
+}
+
+/// Remembers each song's sung lines, so a search doesn't read every song again at each letter.
+@MainActor
+private enum SungLines {
+    private static var known: [String: [String]] = [:]
+    static func of(_ body: String) -> [String] {
+        if let k = known[body] { return k }
+        if known.count > 2000 { known = [:] }
+        let l = sungLines(body)
+        known[body] = l
+        return l
     }
 }
 

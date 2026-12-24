@@ -25,11 +25,14 @@ final class TunerModel: ObservableObject {
     private nonisolated(unsafe) var ear = TunerEar() // only on q
     private nonisolated(unsafe) var sound: [Float] = [] // only on q
     private nonisolated(unsafe) var heard = 0.0 // only on q
+    /// While the phone plays a string's note, the tuner must not hear it as the guitar. Only on q.
+    private nonisolated(unsafe) var deafUntil = 0.0
+    private var spoke = (at: 0.0, words: "")
     private let mic = Microphone()
     private var fake: Timer?
 
     func open(mode m: TunerEar.Mode, tuning t: String, guided g: Bool, a4 a: Double, explained: Bool) {
-        mode = m; tuning = tunings[t] == nil ? "standard" : t; guided = g; a4 = a
+        mode = m; tuning = tunings[t] == nil ? "standard" : t; guided = g; a4 = a.isFinite ? min(450, max(430, a.rounded())) : 440
         let (mm, tt, gg, aa) = (mode, tuning, guided, a4)
         q.async { self.ear = TunerEar(mode: mm, tuning: tt, guided: gg, a4: aa); self.show([]) }
         mic.onCut = { [weak self] in MainActor.assumeIsolated { self?.state = .off("The microphone was interrupted. Tap Listen again.") } }
@@ -50,8 +53,6 @@ final class TunerModel: ObservableObject {
         }
     }
 
-    func notNow() { state = .off("Tap a key to hear its note. The tuner listens once you allow the microphone.") }
-
     func listen() {
         do {
             try mic.start { [weak self] x, rate, _ in self?.q.async { self?.take(x, rate) } }
@@ -61,7 +62,8 @@ final class TunerModel: ObservableObject {
     }
 
     /// Looks at the last 4,096 samples every 45 ms of sound, however the phone cuts it up.
-    nonisolated private func take(_ x: [Float], _ rate: Double) {
+    nonisolated private func take(_ heardNow: [Float], _ rate: Double) {
+        let x = CACurrentMediaTime() < deafUntil ? [Float](repeating: 0, count: heardNow.count) : heardNow
         let hop = max(1, Int(rate * 0.045))
         var at = 0
         var moments: [TunerEar.Moment] = []
@@ -80,8 +82,16 @@ final class TunerModel: ObservableObject {
         let s = Seen(reading: ear.reading, done: ear.done, current: ear.current, finished: ear.finished)
         DispatchQueue.main.async { MainActor.assumeIsolated {
             if self.seen != s { self.seen = s }
+            self.say(s)
             for m in moments { self.mark(m) }
         } }
+    }
+
+    /// Tells a VoiceOver user which way to turn, at most once every second and a half.
+    private func say(_ s: Seen) {
+        guard UIAccessibility.isVoiceOverRunning, let words = s.reading?.say, words != spoke.words, CACurrentMediaTime() - spoke.at > 1.5 else { return }
+        spoke = (CACurrentMediaTime(), words)
+        UIAccessibility.post(notification: .announcement, argument: words)
     }
 
     private func mark(_ m: TunerEar.Moment) {
@@ -120,7 +130,7 @@ final class TunerModel: ObservableObject {
                 if let b = b { tones.scheduleBuffer(b, completionHandler: nil); tones.play() }
             } catch {}
         }
-        q.async { self.ear.pick(i); self.show([]) }
+        q.async { self.deafUntil = CACurrentMediaTime() + 2.3; self.ear.pick(i); self.show([]) }
     }
 
     func set(mode m: TunerEar.Mode) { mode = m; q.async { self.ear.mode = m; self.show([]) } }
@@ -269,7 +279,6 @@ struct TunerView: View {
                 Text("Louie listens to tune your guitar").font(.sheetTitle).multilineTextAlignment(.center)
                 Text("The microphone is on only while the tuner is open. Nothing is recorded or sent anywhere.").font(.sub).foregroundStyle(Color.ink2).multilineTextAlignment(.center)
                 Button("Continue") { store.setting("micExplained", .bool(true)); t.allow() }.buttonStyle(FilledButton())
-                Button("Not now") { t.notNow() }.buttonStyle(QuietButton())
             }
             .foregroundStyle(Color.ink).padding(18).modifier(Plate())
         } else if t.mode == .chromatic { Dial(reading: t.seen.reading) } else {

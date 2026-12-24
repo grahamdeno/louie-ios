@@ -71,6 +71,8 @@ final class BeatPlayer: @unchecked Sendable {
     private var run = 0
     /// Called on the main queue as each beat sounds, with its place in the bar from 0.
     var onBeat: ((Int) -> Void)?
+    /// Called on the main queue when the phone took the sound away, such as for a call.
+    var onCut: (() -> Void)?
 
     private let lock = NSLock()
     private var _running = false
@@ -86,15 +88,31 @@ final class BeatPlayer: @unchecked Sendable {
         set { q.async { self.spb = max(0.1, newValue) } }
     }
 
+    private var watchers: [NSObjectProtocol] = []
+
+    deinit { watchers.forEach { NotificationCenter.default.removeObserver($0) } }
+
     init() {
-        NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: nil) { [weak self] n in
+        watchers.append(NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: nil) { [weak self] n in
             guard let self = self else { return }
             // headphones came or went: carry on in the new place
-            self.q.async { if let e = self.engine, n.object as? AVAudioEngine === e, self.timer != nil { try? e.start(); self.player?.play() } }
-        }
-        NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: nil) { [weak self] n in
-            if n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt == AVAudioSession.InterruptionType.began.rawValue { self?.stop() }
-        }
+            self.q.async { if let e = self.engine, n.object as? AVAudioEngine === e, self.timer != nil {
+                try? e.start()
+                // playing on a stopped engine would crash
+                if e.isRunning { self.player?.play() } else { self.cut() }
+            } }
+        })
+        watchers.append(NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: nil) { [weak self] n in
+            if n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt == AVAudioSession.InterruptionType.began.rawValue { self?.q.async { self?.cut() } }
+        })
+    }
+
+    /// Only on q.
+    private func cut() {
+        guard running else { return }
+        lock.withLock { _running = false }
+        halt()
+        DispatchQueue.main.async { self.onCut?() }
     }
 
     /// Starts on the clock's second `at`. A count-in is heard even when the beat is off, as clicks.
@@ -110,7 +128,7 @@ final class BeatPlayer: @unchecked Sendable {
             self.spb = max(0.1, seconds)
             self.beat = 0
             self.next = at + 0.02
-            guard self.wake() else { self.lock.withLock { self._running = false }; return }
+            guard self.wake() else { self.cut(); return }
             let t = DispatchSource.makeTimerSource(queue: self.q)
             t.schedule(deadline: .now(), repeating: .milliseconds(25))
             t.setEventHandler { [weak self] in self?.fill() }
@@ -157,6 +175,7 @@ final class BeatPlayer: @unchecked Sendable {
             }
             p.volume = Float(volume)
             if !e.isRunning { try e.start() }
+            guard e.isRunning else { return false }
             p.play()
             return true
         } catch { return false }

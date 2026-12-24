@@ -17,7 +17,7 @@ App ID `com.grahamdeno.louie`. App Store Connect record "Louie: Play Guitar Song
 | A push to the `testflight` branch | Uploads a build to TestFlight (`.github/workflows/testflight.yml`) | Test build go |
 | Running the `testflight` workflow by hand | The same upload. With "dry run" on it signs a build and uploads nothing | Test build go, for a dry run too |
 
-Merging to `main` uploads and deploys nothing. The `app` workflow builds, tests and takes pictures in the simulator, and saves them on the `ci-pictures` branch, which is replaced each time and never merged. Any change that adds a trigger lists it here in the same PR.
+Merging to `main` uploads and deploys nothing. The `app` workflow builds, tests and takes pictures in the simulator, and saves the results on the `ci-tests` and `ci-pictures` branches, which are replaced each time and never merged. Any change that adds a trigger lists it here in the same PR.
 
 ## Running it
 

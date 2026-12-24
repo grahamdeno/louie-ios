@@ -1,7 +1,7 @@
 name: app
 
 # Builds the iPhone app, runs its tests and takes pictures in the simulator. Uploads and deploys nothing.
-# The pictures go to the ci-pictures branch, which nothing else reads. Never merge it.
+# The results go to the ci-tests and ci-pictures branches, which nothing else reads. Never merge them.
 on:
   push:
     branches: ["build-*"]
@@ -21,6 +21,10 @@ jobs:
     # the Intel machines are assigned soonest
     runs-on: macos-26-intel
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [tests, pictures]
     steps:
       - uses: actions/checkout@v4
       - name: Select the newest Xcode 26
@@ -29,9 +33,11 @@ jobs:
           [ -n "$XC" ] || { echo "::error::Xcode 26 is unavailable"; exit 1; }
           sudo xcode-select -s "$XC"
           xcodebuild -version
+      - name: Check the code compiles
+        run: scripts/types.sh
       - name: Make the project
         run: scripts/project.sh
-      - name: Pick two iPhones
+      - name: Pick an iPhone
         id: sim
         run: |
           pick() { xcrun simctl list devices available iPhone | grep -E "$1" | tail -1 | grep -Eo '[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12}'; }
@@ -46,24 +52,26 @@ jobs:
           grep -E "warning:" out/build.log | sort -u | head -20 || true
       - name: Tests
         id: tests
+        if: matrix.part == 'tests'
         run: |
           xcodebuild test-without-building -project Louie.xcodeproj -scheme Louie -destination "id=${{ steps.sim.outputs.main }}" -derivedDataPath build/dd > out/test.log 2>&1 && echo ok=1 >> "$GITHUB_OUTPUT" || true
           grep -E "error:|AUDIT|Test Case .*(passed|failed)|Executed" out/test.log | sed "s#$PWD/##" > out/summary.txt || true
           cat out/summary.txt
       - name: Pictures
-        if: always() && steps.tests.outcome == 'success'
+        if: matrix.part == 'pictures'
         run: scripts/shots.sh "${{ steps.sim.outputs.main }}" build/dd/Build/Products/Debug-iphonesimulator/Louie.app out/shots
-      - name: Save the results to the ci-pictures branch
+      - name: Save the results to a ci branch
         if: always() && github.event_name == 'push'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           rm -f out/test.log.tmp; tail -c 400000 out/test.log > out/t 2>/dev/null && mv out/t out/test.log || true
           tail -c 200000 out/build.log > out/b 2>/dev/null && mv out/b out/build.log || true
-          git checkout -q --orphan ci-pictures
+          git checkout -q --orphan ci-results
           git rm -rq --cached .
           git add -f out
           git commit -qm "Results for ${GITHUB_SHA::7}"
-          git push -qf origin HEAD:ci-pictures
+          git push -qf origin HEAD:refs/heads/ci-${{ matrix.part }}
       - name: Did every test pass
+        if: matrix.part == 'tests'
         run: '[ "${{ steps.tests.outputs.ok }}" = 1 ] || { grep -E "error:|failed" out/summary.txt | head -20; exit 1; }'

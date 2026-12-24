@@ -18,8 +18,9 @@ jobs:
   app:
     # a branch in this repo runs once, on its push
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
-    runs-on: macos-26
-    timeout-minutes: 45
+    # the Intel machines are assigned soonest
+    runs-on: macos-26-intel
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Select the newest Xcode 26

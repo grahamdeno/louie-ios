@@ -44,7 +44,7 @@ struct CheckedBackup: Identifiable {
         guard let text = String(data: bytes, encoding: .utf8) else { throw ImportProblem.damaged }
         let trimmed = text.hasPrefix("\u{FEFF}") ? String(text.dropFirst()) : text
         guard let json = try? Json.parse(trimmed) else { throw ImportProblem.damaged }
-        guard let r = cleanImport(json, .now) else { throw ImportProblem.notABackup }
+        guard let r = cleanImport(json, .phone) else { throw ImportProblem.notABackup }
         let out = CheckedBackup(result: r)
         // an empty backup would replace a library with nothing
         if out.songs == 0 && out.sets == 0 { throw ImportProblem.empty }
@@ -53,7 +53,7 @@ struct CheckedBackup: Identifiable {
 }
 
 extension Clock {
-    static var now: Clock { Clock(now: (Date().timeIntervalSince1970 * 1000).rounded(), zone: .current) }
+    static var phone: Clock { Clock(now: (Date().timeIntervalSince1970 * 1000).rounded(), zone: .current) }
 }
 
 func isoNow() -> String {
@@ -84,7 +84,7 @@ final class LibraryStore: ObservableObject {
 
     init(folder: URL? = nil) {
         self.folder = folder ?? URL.applicationSupportDirectory.appendingPathComponent("Louie", isDirectory: true)
-        data = migrate(nil, .now)
+        data = migrate(nil, .phone)
         try? FileManager.default.createDirectory(at: keptFolder, withIntermediateDirectories: true)
         load()
     }
@@ -95,7 +95,7 @@ final class LibraryStore: ObservableObject {
 
     nonisolated private static func parse(_ bytes: Data) -> Stored? {
         guard let j = try? Json.parse(String(decoding: bytes, as: UTF8.self)), let lib = j["library"], lib["songs"]?.arrayValue != nil else { return nil }
-        return Stored(data: migrate(lib, .now), extras: j["extras"]?.objectValue ?? [:])
+        return Stored(data: migrate(lib, .phone), extras: j["extras"]?.objectValue ?? [:])
     }
 
     private func load() {
@@ -293,7 +293,7 @@ final class LibraryStore: ObservableObject {
     }
 
     func played(_ id: String) {
-        editSong(id) { s in s = recordPlay(.object(s), .now).objectValue ?? s }
+        editSong(id) { s in s = recordPlay(.object(s), .phone).objectValue ?? s }
     }
 
     /// Moves a song to Recently deleted, remembering the sets that held it.

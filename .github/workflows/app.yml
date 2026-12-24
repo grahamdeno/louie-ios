@@ -63,6 +63,7 @@ jobs:
       - name: Save the results to a ci branch
         if: always() && github.event_name == 'push'
         run: |
+          [ -d out ] || exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           rm -f out/test.log.tmp; tail -c 400000 out/test.log > out/t 2>/dev/null && mv out/t out/test.log || true

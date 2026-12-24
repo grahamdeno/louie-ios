@@ -55,7 +55,7 @@ struct SongPage: View {
 
     private func open() {
         draw()
-        store.editSong(id) { $0["opened"] = .number(Clock.now.now) }
+        store.editSong(id) { $0["opened"] = .number(Clock.phone.now) }
         stage.onPlayed = { [store] in store.played(id) }
         #if DEBUG
         if Demo.flag("-play") { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { stage.play() } }

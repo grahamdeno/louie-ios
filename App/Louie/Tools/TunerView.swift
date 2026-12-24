@@ -187,7 +187,7 @@ struct TunerView: View {
         .background(Grain())
         .onAppear {
             let s = store.settings
-            t.onFinish = { store.setting("lastTuned", .number(Clock.now.now)) }
+            t.onFinish = { store.setting("lastTuned", .number(Clock.phone.now)) }
             t.open(mode: TunerEar.Mode(rawValue: s["tunerMode"]?.stringValue ?? "") ?? .acoustic, tuning: tuning,
                    guided: s["tunerGuided"]?.boolValue ?? true, a4: s["a4"]?.numberValue ?? 440, explained: s["micExplained"]?.boolValue == true)
         }

@@ -10,7 +10,19 @@ This repo follows Graham's product playbook: **grahamdeno/playbook, version 1.5.
 
 ## Uploads and deploys in this repo
 
-Nothing here uploads or deploys yet. There is no app, app ID, signing or upload workflow. Any change that adds one lists it here in the same PR, with the go-ahead it needs.
+App ID `com.grahamdeno.louie`. App Store Connect record "Louie: Play Guitar Songs", Apple ID 6851775060, SKU louie-ios.
+
+| Trigger | What it does | Go-ahead |
+|---|---|---|
+| A push to the `testflight` branch | Uploads a build to TestFlight (`.github/workflows/testflight.yml`) | Test build go |
+| Running the `testflight` workflow by hand | The same upload. With "dry run" on it signs a build and uploads nothing | Test build go, for a dry run too |
+
+Merging to `main` uploads and deploys nothing. The `app` workflow builds, tests and takes pictures in the simulator, and saves the results on the `ci-tests` and `ci-pictures` branches, which are replaced each time and never merged. Any change that adds a trigger lists it here in the same PR.
+
+## Running it
+
+- Engine: `swift test` (Linux or Mac). App: `xcodegen generate`, then the Louie scheme. The Xcode project isn't checked in.
+- Test launches (debug builds only): `-fresh` starts an empty test library, `-demo` fills it with made-up and public domain songs, `-fakeGuitar` gives the tuner a made-up guitar.
 
 ## Rules that must never be missed
 

@@ -265,3 +265,8 @@ func safeInt(_ d: Double) -> Int {
     if d.isNaN { return 0 }
     return Int(min(1e15, max(-1e15, d)))
 }
+
+/// The words of a text, split at any run of space.
+func jsWords(_ s: String) -> [String] {
+    s.utf16.split { isJSSpace($0) }.map { fromUnits($0) }
+}

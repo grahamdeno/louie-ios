@@ -1,0 +1,37 @@
+#!/bin/bash
+# Takes pictures of the app in a simulator, with made-up and public domain songs. Usage: shots.sh <simulator id> <Louie.app> <folder>
+set -u
+UDID=$1; APP=$2; OUT=$3; ID=com.grahamdeno.louie
+mkdir -p "$OUT"
+xcrun simctl bootstatus "$UDID" -b
+xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+xcrun simctl install "$UDID" "$APP"
+shot() { # look, text size, file, wait, "K=V K=V", flags
+  xcrun simctl ui "$UDID" appearance "$1"
+  xcrun simctl ui "$UDID" content_size "$2"
+  xcrun simctl terminate "$UDID" $ID 2>/dev/null
+  local e=(); for kv in $5; do e+=("SIMCTL_CHILD_$kv"); done
+  env ${e[@]+"${e[@]}"} xcrun simctl launch "$UDID" $ID -fresh $6 >/dev/null
+  sleep "$4"
+  xcrun simctl io "$UDID" screenshot "$OUT/$3.png" >/dev/null 2>&1
+}
+shot dark large warmup 8 "" "-demo"; rm -f "$OUT/warmup.png"
+for look in dark light; do
+  shot $look large songbook-$look 4 "" "-demo"
+  shot $look large song-$look 4 "LOUIE_SONG=susanna" "-demo"
+  shot $look large playing-$look 9 "LOUIE_SONG=susanna" "-demo -play"
+  shot $look large tools-$look 4 "LOUIE_SONG=susanna" "-demo -tools"
+  shot $look large tuner-$look 5 "LOUIE_CENTS=-14" "-demo -tuner -fakeGuitar"
+  shot $look large rehearse-$look 4 "LOUIE_TAB=rehearse" "-demo"
+  shot $look large me-$look 4 "LOUIE_TAB=me" "-demo -testTools"
+done
+shot dark large empty-dark 4 "" ""
+shot dark large practice-dark 4 "LOUIE_SONG=lantern" "-demo -practice"
+shot dark large tab-dark 4 "LOUIE_SONG=tab" "-demo"
+shot light large playing-lantern-light 9 "LOUIE_SONG=lantern" "-demo -play"
+for s in songbook:: song:LOUIE_SONG=susanna: playing:LOUIE_SONG=susanna:-play rehearse:LOUIE_TAB=rehearse: me:LOUIE_TAB=me: tuner:LOUIE_CENTS=-14:"-tuner -fakeGuitar" tools:LOUIE_SONG=susanna:-tools; do
+  IFS=: read -r n e f <<< "$s"
+  shot light accessibility-extra-large "$n-bigtext" 5 "$e" "-demo $f"
+done
+xcrun simctl ui "$UDID" content_size large
+ls "$OUT" | wc -l

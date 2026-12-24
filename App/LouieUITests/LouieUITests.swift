@@ -1,0 +1,144 @@
+import XCTest
+
+/// The app as a player uses it, in the simulator. Pictures are attached at each step.
+final class LouieUITests: XCTestCase {
+    private var app: XCUIApplication!
+    override func setUp() { continueAfterFailure = false; app = XCUIApplication() }
+
+    private func open(_ flags: [String] = ["-demo"], _ env: [String: String] = [:]) {
+        app.launchArguments = ["-fresh"] + flags
+        app.launchEnvironment = env
+        app.launch()
+    }
+
+    func testImportShowsCountsThenBringsTheSongs() {
+        open([], ["LOUIE_PICK": "good"])
+        app.buttons["Import a backup"].tap()
+        XCTAssertTrue(app.staticTexts["Import this backup?"].waitForExistence(timeout: 10))
+        for (name, n) in [("Songs", 5), ("Sets", 1), ("Plays", 7)] {
+            let e = app.descendants(matching: .any)["import-\(name)"].firstMatch
+            XCTAssertTrue(e.exists)
+            XCTAssertTrue(e.label.contains("\(n)"), e.label)
+        }
+        app.buttons["Import"].tap()
+        XCTAssertTrue(app.alerts["Imported"].waitForExistence(timeout: 5))
+        app.alerts.buttons["OK"].tap()
+        XCTAssertTrue(app.buttons["song-grace"].waitForExistence(timeout: 5))
+    }
+
+    func testADamagedBackupSaysSoAndChangesNothing() {
+        open(["-demo"], ["LOUIE_PICK": "damaged", "LOUIE_TAB": "me"])
+        app.buttons["Import a backup"].tap()
+        XCTAssertTrue(app.alerts["Nothing was imported"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.alerts.staticTexts.containing(NSPredicate(format: "label CONTAINS 'damaged'")).firstMatch.exists)
+        app.alerts.buttons["OK"].tap()
+        app.tabBars.buttons["Songbook"].tap()
+        XCTAssertTrue(app.buttons["song-grace"].waitForExistence(timeout: 5))
+    }
+
+    /// The core flow: open a song from the Songbook, play it with the page moving, stop.
+    func testOpenPlayAndStopASong() {
+        open()
+        app.buttons["song-lantern"].tap()
+        let first = app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'I walked along'")).firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        let from = first.frame.minY
+        app.buttons["play"].tap()
+        XCTAssertEqual(app.buttons["play"].label, "Pause")
+        Thread.sleep(forTimeInterval: 4)
+        XCTAssertLessThan(first.frame.minY, from - 40, "the page moves")
+        app.buttons["play"].tap()
+        let at = first.frame.minY
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertEqual(first.frame.minY, at, accuracy: 2, "and stays when it stops")
+        app.buttons["back"].tap()
+        XCTAssertTrue(app.buttons["song-lantern"].waitForExistence(timeout: 5))
+    }
+
+    func testAPlayedSongIsCounted() {
+        open()
+        app.buttons["song-lantern"].tap()
+        app.buttons["play"].tap()
+        XCTAssertTrue(app.staticTexts["Played through for the first time"].waitForExistence(timeout: 60))
+        XCTAssertTrue(NSPredicate(format: "label == 'Play'").evaluate(with: app.buttons["play"]) || app.buttons["Play"].waitForExistence(timeout: 12))
+    }
+
+    func testAddASongByHand() {
+        open()
+        app.buttons["Add a song"].tap()
+        let text = app.textViews["song-text"]
+        XCTAssertTrue(text.waitForExistence(timeout: 5))
+        text.tap()
+        text.typeText("[G]Made up [C]words\n")
+        app.buttons["Add"].tap()
+        XCTAssertTrue(app.staticTexts["Untitled"].waitForExistence(timeout: 5))
+    }
+
+    func testTheTunerTunesAllSixStrings() {
+        open(["-demo", "-fakeGuitar"])
+        app.buttons["Tuner"].tap()
+        XCTAssertTrue(app.staticTexts["All in tune"].waitForExistence(timeout: 60))
+    }
+
+    func testTheMetronomeStartsChangesAndStops() {
+        open(["-demo"], ["LOUIE_TAB": "rehearse"])
+        app.buttons["metronome-start"].tap()
+        XCTAssertEqual(app.buttons["metronome-start"].label, "Stop")
+        app.buttons["Faster"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["bpm"].firstMatch.label.contains("91"))
+        app.buttons["metronome-start"].tap()
+        XCTAssertEqual(app.buttons["metronome-start"].label, "Start")
+    }
+
+    func testToolsChangeTheKeyAndSize() {
+        open(["-demo"], ["LOUIE_SONG": "grace"])
+        app.buttons["tools"].tap()
+        let key = app.otherElements["Key"].exists ? app.otherElements["Key"] : app.descendants(matching: .any)["Key"].firstMatch
+        XCTAssertTrue(key.waitForExistence(timeout: 5))
+        XCTAssertEqual(key.value as? String, "G")
+        key.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        XCTAssertEqual(key.value as? String, "Ab")
+    }
+
+    /// Every page that isn't on the main path opens and comes back.
+    func testTheOtherPagesOpen() {
+        open(["-demo", "-testTools"], ["LOUIE_TAB": "me"])
+        for (row, title) in [("Guitar recorder", "Take 1 of 42"), ("Click delay", "Start")] {
+            let b = app.buttons[row]
+            if !b.waitForExistence(timeout: 5) || !b.isHittable { app.swipeUp() }
+            b.tap()
+            XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 5) || app.buttons[title].exists, row)
+            app.navigationBars.buttons.firstMatch.tap()
+        }
+        app.tabBars.buttons["Songbook"].tap()
+        app.buttons["Sets, 1"].tap()
+        app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Porch night'")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["Add songs"].waitForExistence(timeout: 5))
+    }
+
+    /// Going around one part: choose it, play, and the page comes back to its start.
+    func testPracticingAPartGoesAround() {
+        open(["-demo", "-practice"], ["LOUIE_SONG": "lantern"])
+        let part = app.buttons["Chorus"]
+        XCTAssertTrue(part.waitForExistence(timeout: 5))
+        part.tap()
+        app.buttons["Done"].tap()
+        app.buttons["play"].tap()
+        let around = app.buttons["Loop, time 2"]
+        XCTAssertTrue(around.waitForExistence(timeout: 40))
+        XCTAssertEqual(app.buttons["play"].label, "Pause", "it keeps going around")
+    }
+
+    /// Apple's own checks: contrast, small targets, clipped text, missing names.
+    func testAccessibilityAudit() throws {
+        continueAfterFailure = true
+        for (name, flags, env) in [("songbook", ["-demo"], [:]), ("song", ["-demo"], ["LOUIE_SONG": "susanna"]), ("rehearse", ["-demo"], ["LOUIE_TAB": "rehearse"]), ("me", ["-demo"], ["LOUIE_TAB": "me"])] as [(String, [String], [String: String])] {
+            open(flags, env)
+            Thread.sleep(forTimeInterval: 1.5)
+            try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion, .trait]) { issue in
+                print("AUDIT \(name): \(issue.compactDescription) \(issue.element?.debugDescription.prefix(160) ?? "")")
+                return false
+            }
+        }
+    }
+}

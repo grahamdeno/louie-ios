@@ -4,7 +4,9 @@ Follows Graham's playbook (grahamdeno/playbook, version 1.5.0).
 
 ## Where things stand (December 24, 2026)
 
-- No app yet. The web app's answers are saved in `answers/`. Next: item 1, the engine (Sonnet).
+- Item 1, the engine, is merged (PR 2).
+- Build 1 is written on the `build-1` branch: import, Songbook, song page, metronome, tuner, guitar recorder, click-delay test. Next: review, a merge go, then a test build go.
+- The app ID, the App Store Connect record and the upload keys exist. Nothing has been uploaded.
 
 ## Product specifics
 
@@ -29,6 +31,8 @@ Follows Graham's playbook (grahamdeno/playbook, version 1.5.0).
 | 2026-12-23 | Items 1 to 3 approved | First work toward build 1 |
 | 2026-12-23 | Fully native, no web wrapper. Plan approved | TestFlight, and simulator runs that find faults |
 | 2026-12-23 | YouTube play-along left out for now | Its player needs a web view |
+
+| 2026-12-24 | Create the app ID and the App Store Connect record | Build 1 was nearly ready |
 
 **Open:** where lyrics come from (before build 2). Which Louie goes to the App Store (before stage 5).
 
@@ -57,5 +61,19 @@ As a player, I want the page, the lit chord and the beat to stay together, so th
 
 - Given a recorded run of the web app's song page on a fixed clock, when the native page plays the same song, then the current line and lit chord match at every step.
 - The runs include speed changes, pause and resume, a late clock and sync marks. They are in `answers/page.json`.
+
+### 4. The rest of build 1. Part of the plan approved 2026-12-23
+
+The Songbook, metronome, tuner, guitar recorder and click-delay test, matching the web app's behavior and look.
+
+**Not in build 1, and where it goes:**
+
+- The Songbook's "Can play" and "Almost" filters need lesson progress: build 3.
+- "Your playing" (minutes, streaks) is kept from the backup but not added to: build 3. Plays of each song are counted.
+- The Tour and Gigs tabs: build 3. They aren't shown until they work.
+- The web app's Green Room and Headliner looks open as Dark.
+- Playing along with a recording: build 2.
+- Set covers are kept in the library and in backups, and not shown yet.
+- The recorder's takes and the click-delay test are for testing. Tap the version under Me five times to show them.
 
 **Out of scope for items 1 to 3:** lessons, the game, Get the song and Apple Music.

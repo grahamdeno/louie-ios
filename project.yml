@@ -1,0 +1,81 @@
+# Louie for iPhone. `xcodegen generate` makes Louie.xcodeproj (not checked in).
+name: Louie
+options:
+  bundleIdPrefix: com.grahamdeno
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: 7MHDTK68M2
+    CODE_SIGN_STYLE: Automatic
+    TARGETED_DEVICE_FAMILY: "1"
+targets:
+  # The same engine the Linux tests hold to answers/.
+  LouieEngine:
+    type: library.static
+    platform: iOS
+    sources:
+      - Sources/LouieEngine
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.grahamdeno.louie.engine
+        # hearing a string 22 times a second needs fast code in test builds too
+        SWIFT_OPTIMIZATION_LEVEL: "-O"
+  Louie:
+    type: application
+    platform: iOS
+    sources:
+      - App/Louie
+    dependencies:
+      - target: LouieEngine
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.grahamdeno.louie
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: Config/Info.plist
+        INFOPLIST_KEY_CFBundleDisplayName: Louie
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Louie listens to tune your guitar. In the testing tools it can also record takes you start yourself. The sound stays on this phone unless you share it."
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # iPhone only. XcodeGen's iOS default is iPhone and iPad per target, so it must be set here too.
+        TARGETED_DEVICE_FAMILY: "1"
+        SUPPORTS_MACCATALYST: NO
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+  LouieTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - App/LouieTests
+    dependencies:
+      - target: Louie
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.grahamdeno.louie.tests
+        GENERATE_INFOPLIST_FILE: YES
+  LouieUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - App/LouieUITests
+    dependencies:
+      - target: Louie
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.grahamdeno.louie.uitests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Louie:
+    build:
+      targets:
+        Louie: all
+    test:
+      targets:
+        - LouieTests
+        - LouieUITests

@@ -1,0 +1,29 @@
+name: engine
+
+# Runs the engine's tests on a Linux machine. Reads the repository only. Uploads and deploys nothing.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: swift:6.0
+    steps:
+      - uses: actions/checkout@v4
+      - name: Time zone data
+        run: apt-get update && apt-get install -y tzdata
+      - name: swift test
+        shell: bash
+        run: |
+          set -o pipefail
+          swift test 2>&1 | tee swift-test.log
+      - name: Say what failed
+        if: failure()
+        shell: bash
+        run: |
+          msg=$(grep -E "error:|failed|XCTAssert|\\[(sheets|library|timing|tuner|hearing)\\]" swift-test.log | head -60 | sed 's/%/%25/g' | awk 'BEGIN{ORS="%0A"}1')
+          echo "::error title=swift test failed::$msg"

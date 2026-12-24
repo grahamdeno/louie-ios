@@ -33,11 +33,8 @@ jobs:
           sudo xcode-select -s "$XC"
           xcodebuild -version
 
-      - name: Tools
-        run: brew install xcodegen
-
       - name: Generate project
-        run: xcodegen generate
+        run: scripts/project.sh
 
       - name: Write API key
         env:

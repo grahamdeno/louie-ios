@@ -30,7 +30,7 @@ jobs:
           sudo xcode-select -s "$XC"
           xcodebuild -version
       - name: Make the project
-        run: brew install xcodegen && xcodegen generate
+        run: scripts/project.sh
       - name: Pick two iPhones
         id: sim
         run: |

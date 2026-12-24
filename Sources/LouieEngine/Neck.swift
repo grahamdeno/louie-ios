@@ -4,7 +4,7 @@ import Foundation
 // Ported from the web app's core/neck.js (Louie 5.22.5).
 
 /// How much of a strum must sit in a chord's notes for the chord to count as heard.
-public let chordFit = 0.55
+public let chordFit = 0.70
 /// How much of the sound a bigger chord's extra notes need before it beats the smaller chord inside it.
 public let chordExtra = 0.12
 

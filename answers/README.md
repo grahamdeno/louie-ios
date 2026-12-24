@@ -15,3 +15,4 @@ What the web app answers today, saved as plain JSON so the native engine can be 
 To make them again: `node capture.mjs <tabs checkout> <louie-lite>/starters.js <output folder>`. Two runs give identical files.
 
 The page runs: `node capture-page.mjs <tabs checkout> <output folder>`. It needs Playwright. Between two runs a `scrollY` can differ by 1 and a share by 0.001; nothing else does.
+`page-layout.json` holds the same 12 layouts as `page.json` before they were rounded to a tenth of a point. Rounding alone can move the page by a whole point. The test checks that the two agree.

@@ -364,7 +364,7 @@ public func playsThisWeek(_ song: Json, _ clock: Clock) -> Int {
     let from = clock.dayKey(clock.now - 6 * day)
     var n = 0.0
     for (k, c) in song["playLog"]?["days"]?.objectValue ?? [:] where jsGreaterOrEqual(k, from) { n += c.numberValue ?? 0 }
-    return Int(n)
+    return safeInt(min(n, 1e9))
 }
 
 /// The days anything was played to its end, from the play logs.
@@ -618,7 +618,7 @@ public func cleanImport(_ parsed: Json?, _ clock: Clock) -> ImportResult? {
         if setIds.contains(id), case .string(let u) = url, Double(u.utf16.count) <= coverMax, coverRe.test(u) { covers[id] = url }
     }
     var extras: [String: Json] = [:]
-    for (k, v) in p where !knownTopLevel.contains(k) { extras[k] = v }
+    for (k, v) in p where !knownTopLevel.contains(k) && k != "_savedAt" { extras[k] = v }
     return ImportResult(data: data, covers: .object(covers), skipped: skipped, extras: extras)
 }
 

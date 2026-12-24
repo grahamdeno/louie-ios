@@ -258,3 +258,10 @@ final class Rx {
         return out
     }
 }
+
+/// A whole number from a Double that may be NaN, infinite or huge. Never stops the program: NaN is 0 and the
+/// rest is held between -1e15 and 1e15.
+func safeInt(_ d: Double) -> Int {
+    if d.isNaN { return 0 }
+    return Int(min(1e15, max(-1e15, d)))
+}

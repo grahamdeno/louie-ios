@@ -41,14 +41,16 @@ public struct NoteReading: Equatable {
 }
 
 /// The nearest note to a frequency; cents run from -50 to +50.
-public func nearestNote(_ freq: Double, _ a4: Double = 440) -> NoteReading {
+/// Nil for a frequency that is not finite or not above 0 (no pitch).
+public func nearestNote(_ freq: Double, _ a4: Double = 440) -> NoteReading? {
+    guard freq.isFinite, freq > 0, a4.isFinite, a4 > 0 else { return nil }
     let midi = 69 + 12 * log2(freq / a4)
     let r = jsRound(midi)
-    let ri = Int(r)
+    let ri = safeInt(r)
     return NoteReading(
         name: tunerNames[((ri % 12) + 12) % 12],
-        octave: Int((r / 12).rounded(.down)) - 1,
-        cents: Int(jsRound((midi - r) * 100))
+        octave: safeInt((r / 12).rounded(.down)) - 1,
+        cents: safeInt(jsRound((midi - r) * 100))
     )
 }
 
@@ -59,7 +61,9 @@ public struct StringReading: Equatable {
 }
 
 /// Which string of the tuning a frequency is closest to, and how far off in cents.
-public func nearestString(_ freq: Double, _ tuning: String = "standard", _ a4: Double = 440) -> StringReading {
+/// Nil for a frequency that is not finite or not above 0 (no pitch).
+public func nearestString(_ freq: Double, _ tuning: String = "standard", _ a4: Double = 440) -> StringReading? {
+    guard freq.isFinite, freq > 0, a4.isFinite, a4 > 0 else { return nil }
     let notes = (tunings[tuning] ?? tunings["standard"]!).notes
     var best = 0
     var bestC = Double.infinity
@@ -67,7 +71,7 @@ public func nearestString(_ freq: Double, _ tuning: String = "standard", _ a4: D
         let c = 1200 * log2(freq / noteFreq(n, a4))
         if abs(c) < abs(bestC) { best = i; bestC = c }
     }
-    return StringReading(index: best, note: notes[best], cents: Int(jsRound(bestC)))
+    return StringReading(index: best, note: notes[best], cents: safeInt(jsRound(bestC)))
 }
 
 public enum Tune {
@@ -102,11 +106,12 @@ public func meterPos(_ cents: Double) -> Double {
 /// so the same sound gives the same pitch.
 public func detectPitch(_ buf: [Float], _ sampleRate: Double, minRms: Double = 0.01, clarity: Double = 0.35, range: (Double, Double)? = nil) -> Double {
     let n = buf.count
+    guard n > 0, sampleRate.isFinite, sampleRate > 0, sampleRate < 1e7 else { return -1 }
     var rms = 0.0
     for i in 0..<n { let v = Double(buf[i]); rms += v * v }
     if (rms / Double(n)).squareRoot() < minRms { return -1 }
-    let minLag = max(2, Int((sampleRate / (range?.1 ?? 1000)).rounded(.down)))
-    let maxLag = min(Int((sampleRate / (range?.0 ?? 60)).rounded(.up)), (n >> 1) - 2)
+    let minLag = max(2, safeInt((sampleRate / (range?.1 ?? 1000)).rounded(.down)))
+    let maxLag = min(safeInt((sampleRate / (range?.0 ?? 60)).rounded(.up)), (n >> 1) - 2)
     let W = n - maxLag - 2
     var d = [Float](repeating: 0, count: maxLag + 2)
     if maxLag >= 1 {

@@ -22,7 +22,7 @@ public func chordNotes(_ name: String) -> [Int]? {
     guard let t = chordTargets(name) else { return nil }
     var out: [Int] = []
     for hz in t where hz > 0 {
-        let pc = ((Int(jsRound(12 * log2(hz / 440))) + 9) % 12 + 12) % 12
+        let pc = ((safeInt(jsRound(12 * log2(hz / 440))) + 9) % 12 + 12) % 12
         if !out.contains(pc) { out.append(pc) }
     }
     return out.isEmpty ? nil : out
@@ -34,12 +34,13 @@ public func chromaOf(_ db: [Double], _ sampleRate: Double, _ fftSize: Double) ->
     var out = [Double](repeating: 0, count: 12)
     let step = sampleRate / fftSize
     var total = 0.0
-    var i = max(1, Int((70 / step).rounded(.down)))
+    guard step.isFinite, step > 0 else { return nil }
+    var i = max(1, safeInt((70 / step).rounded(.down)))
     while i < db.count && Double(i) * step <= 1300 {
         defer { i += 1 }
         let m = pow(10, db[i] / 20)
         if !(m > 1e-6) { continue }
-        let pc = ((Int(jsRound(12 * log2(Double(i) * step / 440))) + 9) % 12 + 12) % 12
+        let pc = ((safeInt(jsRound(12 * log2(Double(i) * step / 440))) + 9) % 12 + 12) % 12
         out[pc] += m * m
         total += m * m
     }

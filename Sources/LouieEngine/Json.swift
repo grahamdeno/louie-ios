@@ -112,9 +112,13 @@ private func writeJsonString(_ s: String, _ out: inout String) {
     out += "\""
 }
 
+/// How deep arrays and objects may nest. A damaged file past this is refused, not read.
+public let jsonMaxDepth = 512
+
 struct JsonParser {
     let bytes: [UInt8]
     var i = 0
+    var depth = 0
 
     init(bytes: [UInt8]) { self.bytes = bytes }
 
@@ -152,6 +156,9 @@ struct JsonParser {
     }
 
     mutating func array() throws -> Json {
+        depth += 1
+        defer { depth -= 1 }
+        if depth > jsonMaxDepth { throw JsonError("nested deeper than \(jsonMaxDepth)") }
         i += 1
         var out: [Json] = []
         skipSpace()
@@ -168,6 +175,9 @@ struct JsonParser {
     }
 
     mutating func object() throws -> Json {
+        depth += 1
+        defer { depth -= 1 }
+        if depth > jsonMaxDepth { throw JsonError("nested deeper than \(jsonMaxDepth)") }
         i += 1
         var out: [String: Json] = [:]
         skipSpace()

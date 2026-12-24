@@ -143,12 +143,13 @@ public func tapTempo(_ times: [Double]) -> Int {
     for i in 1..<run.count { gaps.append(run[i] - run[i - 1]) }
     gaps.sort()
     let mid = gaps[gaps.count >> 1]
-    return Int(min(260, max(30, jsRound(60000 / mid))))
+    let t = jsRound(60000 / mid)
+    return t.isNaN ? 30 : safeInt(min(260, max(30, t)))
 }
 
 /// How many beats a stalled scheduler has fallen behind; they are skipped, not played in a burst.
 public func beatsLate(_ late: Double, _ spb: Double) -> Int {
-    late > 0.04 && spb > 0 ? Int((late / spb).rounded(.up)) : 0
+    late > 0.04 && spb > 0 ? safeInt(min(1e9, (late / spb).rounded(.up))) : 0
 }
 
 public let playCover = 0.6

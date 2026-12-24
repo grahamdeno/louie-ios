@@ -56,7 +56,8 @@ public let hearWindow = 16384
 /// A window counts when the level at its end is above 0.004 and above a tenth of the loudest.
 public func hearingFrames(_ x: [Float], sampleRate: Double) -> [[Double]] {
     let n = hearWindow
-    let hop = Int(jsRound(sampleRate * 0.05))
+    guard sampleRate.isFinite, sampleRate > 0, sampleRate < 1e7 else { return [] }
+    let hop = max(1, safeInt(jsRound(sampleRate * 0.05)))
     var starts: [(i: Int, r: Double)] = []
     var peak = 0.0
     var i = 0

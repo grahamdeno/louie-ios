@@ -40,10 +40,10 @@ final class TunerAnswersTests: XCTestCase {
                 }
                 return .number(detectPitch(buf, rate))
             case "nearestNote":
-                let r = nearestNote(try a.numAt(0))
+                guard let r = nearestNote(try a.numAt(0)) else { return .null }
                 return .object(["name": .string(r.name), "octave": .num(r.octave), "cents": .num(r.cents)])
             case "nearestString":
-                let r = nearestString(try a.numAt(0), try a.strAt(1))
+                guard let r = nearestString(try a.numAt(0), try a.strAt(1)) else { return .null }
                 return .object(["index": .num(r.index), "note": .string(r.note), "cents": .num(r.cents)])
             case "tuneAdvice":
                 let r = tuneAdvice(try a.numAt(0))

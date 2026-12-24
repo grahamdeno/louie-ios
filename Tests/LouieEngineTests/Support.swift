@@ -108,11 +108,11 @@ extension Json {
         return v
     }
     func strAt(_ i: Int) throws -> String {
-        guard let s = try arg(i).stringValue else { throw BadArgs(text: "argument \(i) is not text") }
+        guard let s = try argAt(i).stringValue else { throw BadArgs(text: "argument \(i) is not text") }
         return s
     }
     func numAt(_ i: Int) throws -> Double {
-        guard let d = try arg(i).numberValue else { throw BadArgs(text: "argument \(i) is not a number") }
+        guard let d = try argAt(i).numberValue else { throw BadArgs(text: "argument \(i) is not a number") }
         return d
     }
     func flagAt(_ i: Int, _ fallback: Bool = false) -> Bool { self[i]?.boolValue ?? fallback }

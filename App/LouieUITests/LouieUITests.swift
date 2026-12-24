@@ -82,12 +82,12 @@ final class LouieUITests: XCTestCase {
 
     func testTheMetronomeStartsChangesAndStops() {
         open(["-demo"], ["LOUIE_TAB": "rehearse"])
-        app.buttons["metronome"].tap()
-        XCTAssertEqual(app.buttons["metronome"].label, "Stop")
+        app.buttons["metronome-start"].tap()
+        XCTAssertEqual(app.buttons["metronome-start"].label, "Stop")
         app.buttons["Faster"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["bpm"].firstMatch.label.contains("91"))
-        app.buttons["metronome"].tap()
-        XCTAssertEqual(app.buttons["metronome"].label, "Start")
+        app.buttons["metronome-start"].tap()
+        XCTAssertEqual(app.buttons["metronome-start"].label, "Start")
     }
 
     func testToolsChangeTheKeyAndSize() {

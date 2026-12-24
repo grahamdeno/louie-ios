@@ -34,6 +34,7 @@ func keyText(_ song: Json) -> String {
 let statusNames = ["learning": "Learning", "solid": "Solid", "got": "Nailed it"]
 
 struct SongRow: View {
+    @Environment(\.dynamicTypeSize) private var type
     let song: Json
     var line: String?
     var body: some View {
@@ -46,7 +47,7 @@ struct SongRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(.row).foregroundStyle(Color.ink).lineLimit(2)
                 Text(line.map { "\u{201C}\($0)\u{201D}" } ?? (artist.isEmpty ? "Unknown artist" : artist))
-                    .font(.sub).foregroundStyle(Color.ink2).lineLimit(line == nil ? 1 : 2)
+                    .font(.sub).foregroundStyle(Color.ink2).lineLimit(line != nil || type.isAccessibilitySize ? 2 : 1)
             }
             Spacer(minLength: 4)
             if fav { Image(systemName: "heart.fill").font(.system(size: 13)).foregroundStyle(Color.tealText) }
@@ -231,7 +232,7 @@ struct SongbookView: View {
 
     private var searchBar: some View {
         HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass").foregroundStyle(Color.tealText).accessibilityHidden(true)
+            Image(systemName: "magnifyingglass").font(.system(size: 18, weight: .semibold)).foregroundStyle(Color.tealText).accessibilityHidden(true)
             TextField("Search or add a song", text: $words).font(.louie(.medium, 16)).foregroundStyle(Color.ink)
                 .focused($typing).submitLabel(.search).autocorrectionDisabled()
                 .frame(minHeight: 50)

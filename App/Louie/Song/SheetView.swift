@@ -171,10 +171,15 @@ final class SheetRow: UIView {
 
     /// A tab wider than the page is cut into pieces, all six strings together, so its columns stay lined up.
     private func tabText(_ width: CGFloat) -> NSAttributedString {
-        guard let f = tabFont else { return NSAttributedString() }
+        guard var f = tabFont else { return NSAttributedString() }
         let one = ("0" as NSString).size(withAttributes: [.font: f]).width
-        let fit = max(12, Int(width / max(1, one)))
+        var fit = max(12, Int(width / max(1, one)))
         let long = tabLines.map { $0.count }.max() ?? 0
+        if long > fit, Double(long) <= Double(fit) * 1.25 {
+            // a little too wide: smaller letters read better than a last piece of a few columns
+            f = f.withSize(f.pointSize * width / (one * CGFloat(long)) * 0.995)
+            fit = long
+        }
         var out: [String] = []
         var at = 0
         while at < long {

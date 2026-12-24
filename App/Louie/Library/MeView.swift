@@ -21,50 +21,53 @@ struct MeView: View {
                     Text("Me").font(.bigTitle).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
                         .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
                 }
-                Section("Your library") {
-                    LabeledContent("Songs", value: "\(store.songs.count)")
-                    LabeledContent("Sets", value: "\(store.sets.count)")
-                    Button("Import a backup") { importing = true }
-                    Button("Save a backup") {
-                        do { backup = SharedFile(url: try store.backupFile()); store.setting("lastBackup", .string(isoNow())) } catch {
-                            store.problem = "Louie couldn't write the backup file. The phone may be full."
-                        }
-                    }
-                    .disabled(store.songs.isEmpty && store.sets.isEmpty)
-                    if !store.trash.isEmpty { NavigationLink("Recently deleted (\(store.trash.count))") { TrashView() } }
-                }
-                if !store.copies.isEmpty {
-                    Section {
-                        ForEach(store.copies) { c in
-                            Button { goingBack = c } label: {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(c.when.formatted(date: .abbreviated, time: .shortened))
-                                    Text("\(count(c.songs, "song")), \(count(c.sets, "set"))").font(.sub).foregroundStyle(Color.ink2)
-                                }
+                Group {
+                    Section("Your library") {
+                        LabeledContent("Songs", value: "\(store.songs.count)")
+                        LabeledContent("Sets", value: "\(store.sets.count)")
+                        Button("Import a backup") { importing = true }
+                        Button("Save a backup") {
+                            do { backup = SharedFile(url: try store.backupFile()); store.setting("lastBackup", .string(isoNow())) } catch {
+                                store.problem = "Louie couldn't write the backup file. The phone may be full."
                             }
                         }
-                    } header: { Text("Before you imported") } footer: { Text("Tap one to go back to it. The library you have now is kept too.") }
-                }
-                Section("How it looks and plays") {
-                    Picker("Look", selection: look) { Text("Like the phone").tag("auto"); Text("Light").tag("light"); Text("Dark").tag("dark") }
-                    Toggle("Count in before a song", isOn: Binding(get: { store.settings["countIn"]?.boolValue ?? true }, set: { store.setting("countIn", .bool($0)) }))
-                }
-                if testTools {
-                    Section("For testing") {
-                        NavigationLink("Guitar recorder") { RecorderView() }
-                        NavigationLink("Click delay") { ClickDelayView() }
-                        Button("Hide this section") { testTools = false }
+                        .disabled(store.songs.isEmpty && store.sets.isEmpty)
+                        if !store.trash.isEmpty { NavigationLink("Recently deleted (\(store.trash.count))") { TrashView() } }
                     }
+                    if !store.copies.isEmpty {
+                        Section {
+                            ForEach(store.copies) { c in
+                                Button { goingBack = c } label: {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(c.when.formatted(date: .abbreviated, time: .shortened))
+                                        Text("\(count(c.songs, "song")), \(count(c.sets, "set"))").font(.sub).foregroundStyle(Color.ink2)
+                                    }
+                                }
+                            }
+                        } header: { Text("Before you imported") } footer: { Text("Tap one to go back to it. The library you have now is kept too.") }
+                    }
+                    Section("How it looks and plays") {
+                        Picker("Look", selection: look) { Text("Like the phone").tag("auto"); Text("Light").tag("light"); Text("Dark").tag("dark") }
+                        Toggle("Count in before a song", isOn: Binding(get: { store.settings["countIn"]?.boolValue ?? true }, set: { store.setting("countIn", .bool($0)) }))
+                    }
+                    if testTools {
+                        Section("For testing") {
+                            NavigationLink("Guitar recorder") { RecorderView() }
+                            NavigationLink("Click delay") { ClickDelayView() }
+                            Button("Hide this section") { testTools = false }
+                        }
+                    }
+                    Section {
+                        LabeledContent("Louie", value: version).contentShape(Rectangle())
+                            .onTapGesture { versionTaps += 1; if versionTaps >= 5 { versionTaps = 0; testTools = true; tap(.medium) } }
+                            .accessibilityIdentifier("version")
+                        NavigationLink("Fonts used") { LicensesView() }
+                    } footer: { Text("Your songs stay on this phone. Louie sends nothing anywhere.") }
                 }
-                Section {
-                    LabeledContent("Louie", value: version).contentShape(Rectangle())
-                        .onTapGesture { versionTaps += 1; if versionTaps >= 5 { versionTaps = 0; testTools = true; tap(.medium) } }
-                        .accessibilityIdentifier("version")
-                    NavigationLink("Fonts used") { LicensesView() }
-                } footer: { Text("Your songs stay on this phone. Louie sends nothing anywhere.") }
+                .listRowBackground(Color.card)
             }
             .font(.louie(.medium, 16)).foregroundStyle(Color.ink)
-            .listRowBackground(Color.card)
+            .contentMargins(.top, 0, for: .scrollContent)
             .scrollContentBackground(.hidden).background(Grain())
             .importer(isPresented: $importing)
             .sheet(item: $backup) { ShareSheet(items: [$0.url]) }

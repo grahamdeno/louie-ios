@@ -7,6 +7,7 @@ struct RehearseView: View {
     @StateObject private var m = Metronome()
     @State private var tuning = false
     @Environment(\.scenePhase) private var phase
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
         ScrollView {
@@ -37,8 +38,9 @@ struct RehearseView: View {
                         Button { m.set(m.bpm + 1) } label: { Image(systemName: "plus").frame(width: 48, height: 48).modifier(Plate(corner: 24)) }.accessibilityLabel("Faster")
                     }
                     .foregroundStyle(Color.ink)
-                    HStack(spacing: 12) {
-                        Button(m.on ? "Stop" : "Start") { m.toggle(sound, volume) }.buttonStyle(FilledButton()).accessibilityIdentifier("metronome")
+                    let pair = type.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+                    pair {
+                        Button(m.on ? "Stop" : "Start") { m.toggle(sound, volume) }.buttonStyle(FilledButton()).accessibilityIdentifier("metronome-start")
                         Button("Tap the beat") { m.tapped() }.buttonStyle(QuietButton())
                     }
                     Picker("Beats in a bar", selection: Binding(get: { m.beats }, set: { m.setBeats($0, sound, volume) })) {

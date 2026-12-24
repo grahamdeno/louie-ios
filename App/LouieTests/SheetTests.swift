@@ -3,12 +3,15 @@ import LouieEngine
 @testable import Louie
 
 /// The page as the phone lays it out, held to the engine's needs.
+private final class Head: UIView { override func sizeThatFits(_ s: CGSize) -> CGSize { CGSize(width: s.width, height: 390) } }
+
 @MainActor
 final class SheetTests: XCTestCase {
     private func sheet(_ id: String, width: CGFloat = 393, size: CGFloat = 1) throws -> SheetView {
         let b = try CheckedBackup.read(Data(Demo.backup.utf8))
         let song = try XCTUnwrap(b.result.data["songs"]?.arrayValue?.first { $0.songId == id })
         let v = SheetView(frame: CGRect(x: 0, y: 0, width: width, height: 852))
+        v.set(head: Head()) // as on the phone, the song starts below its title and chords
         v.set(blocks: SongSheet(song).blocks, beats: 4, size: size)
         v.layoutIfNeeded()
         return v

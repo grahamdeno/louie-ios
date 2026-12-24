@@ -29,7 +29,14 @@ struct SongPage: View {
             }
             .padding(.horizontal, 12).padding(.bottom, 6)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { h in barHeight = h; stage.sheet.barHeight = h + 30 }
+            // the song fades out behind the bar instead of showing below it
+            .background(alignment: .bottom) {
+                LinearGradient(colors: [Color.base.opacity(0), Color.base, Color.base], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 84).ignoresSafeArea().allowsHitTesting(false)
+            }
         }
+        // and never runs under the clock
+        .overlay(alignment: .top) { Color.base.ignoresSafeArea(edges: .top).frame(height: 0).accessibilityHidden(true) }
         .background(Color.base)
         .toolbar(.hidden, for: .navigationBar)
         .toolbar(.hidden, for: .tabBar)
@@ -173,7 +180,7 @@ private struct SongHead: View {
                 LetterTile(title: title, size: 52, round: true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(.louie(.title, 24, .title)).foregroundStyle(Color.ink).lineLimit(3).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
-                    if let a = song["artist"]?.stringValue, !a.isEmpty { Text(a).font(.sub).foregroundStyle(Color.ink2).lineLimit(2) }
+                    if let a = song["artist"]?.stringValue, !a.isEmpty { Text(a).font(.sub).foregroundStyle(Color.ink2).lineLimit(4) }
                 }
                 Spacer(minLength: 0)
                 RoundIcon(name: fav ? "heart.fill" : "heart", label: fav ? "Remove from favorites" : "Add to favorites") {

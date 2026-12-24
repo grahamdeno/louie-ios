@@ -1,0 +1,271 @@
+import SwiftUI
+import LouieEngine
+
+enum Show: Hashable { case all, learning, favorites, sets }
+
+private let tints: [UInt32] = [0x2F5D62, 0x6B3E2E, 0x3D4A6B, 0x5A5A2E, 0x5B3456, 0x40513B, 0x6B5A2E, 0x2E4F6B]
+
+func tint(_ title: String) -> Color {
+    var h: UInt32 = 0
+    for c in title.utf16 { h = h &* 31 &+ UInt32(c) }
+    return Color(Ink.pair(tints[Int(h % 8)], tints[Int(h % 8)]))
+}
+
+/// The square with the title's first letter.
+struct LetterTile: View {
+    let title: String
+    var size: CGFloat = 48
+    var round = false
+    var body: some View {
+        Text(title.trimmingCharacters(in: .whitespaces).prefix(1).uppercased())
+            .font(.custom(Face.title.rawValue, fixedSize: size * 0.42)).foregroundStyle(.white)
+            .frame(width: size, height: size)
+            .background(tint(title), in: RoundedRectangle(cornerRadius: round ? size / 2 : 6))
+            .accessibilityHidden(true)
+    }
+}
+
+func keyText(_ song: Json) -> String {
+    if song["format"]?.stringValue == "tab" { return "Tab" }
+    let stored = song["key"]?.stringValue ?? ""
+    return transposeKey(stored.isEmpty ? guessKey(song["body"]?.stringValue ?? "") : stored, song["transpose"]?.intValue ?? 0)
+}
+
+let statusNames = ["learning": "Learning", "solid": "Solid", "got": "Nailed it"]
+
+struct SongRow: View {
+    let song: Json
+    var line: String?
+    var body: some View {
+        let title = song["title"]?.stringValue ?? "Untitled"
+        let artist = song["artist"]?.stringValue ?? ""
+        let key = keyText(song)
+        let fav = song["favorite"]?.boolValue == true
+        HStack(spacing: 14) {
+            LetterTile(title: title)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.row).foregroundStyle(Color.ink).lineLimit(2)
+                Text(line.map { "\u{201C}\($0)\u{201D}" } ?? (artist.isEmpty ? "Unknown artist" : artist))
+                    .font(.sub).foregroundStyle(Color.ink2).lineLimit(line == nil ? 1 : 2)
+            }
+            Spacer(minLength: 4)
+            if fav { Image(systemName: "heart.fill").font(.system(size: 13)).foregroundStyle(Color.tealText) }
+            if !key.isEmpty {
+                Text(key).font(.louie(.mono, 13, .footnote)).foregroundStyle(Color.ink2)
+                    .padding(.horizontal, 8).padding(.vertical, 4)
+                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Color.hairline))
+            }
+        }
+        .frame(minHeight: 60)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([title, artist, line ?? "", key.isEmpty ? "" : key == "Tab" ? "tab" : "key \(key)", fav ? "favorite" : "",
+                             statusNames[song["status"]?.stringValue ?? ""] ?? ""].filter { !$0.isEmpty }.joined(separator: ", "))
+    }
+}
+
+struct SongbookView: View {
+    @EnvironmentObject private var store: LibraryStore
+    @State private var path = NavigationPath()
+    @State private var show = Show.all
+    @State private var words = ""
+    @State private var adding = false
+    @State private var tuning = false
+    @State private var importing = false
+    @State private var namingSet = false
+    @State private var setName = ""
+    @FocusState private var typing: Bool
+
+    private var sort: String { store.settings["sort"]?.stringValue ?? "title" }
+    private let sorts = [("title", "A\u{2013}Z"), ("artist", "Artist"), ("recent", "Recently played"), ("most", "Most played")]
+
+    private var found: [(song: Json, line: String?)] {
+        var s = store.songs
+        if words.isEmpty {
+            if show == .learning { s = s.filter { $0["status"]?.stringValue == "learning" } }
+            if show == .favorites { s = s.filter { $0["favorite"]?.boolValue == true } }
+        }
+        return searchSongs(sortSongs(s, sort), words)
+    }
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            List {
+                Section {
+                    head
+                    if store.songs.isEmpty && store.sets.isEmpty { empty } else {
+                        if words.isEmpty { filters }
+                        if show == .sets && words.isEmpty { setRows } else { songRows }
+                    }
+                }
+                .listRowBackground(Color.clear)
+                .listRowSeparatorTint(Color.hairline)
+                .listRowInsets(EdgeInsets(top: 4, leading: 20, bottom: 4, trailing: 20))
+            }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .scrollDismissesKeyboard(.immediately)
+            .background(Grain())
+            .safeAreaInset(edge: .bottom) { searchBar }
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(for: SongLink.self) { SongPage(link: $0) }
+            .navigationDestination(for: SetLink.self) { SetPage(id: $0.id) }
+            .sheet(isPresented: $adding) { AddSongView(start: words) { id in words = ""; path.append(SongLink(id: id)) } }
+            .fullScreenCover(isPresented: $tuning) { TunerView() }
+            .importer(isPresented: $importing)
+            .alert("New set", isPresented: $namingSet) {
+                TextField("Name", text: $setName)
+                Button("Cancel", role: .cancel) {}
+                Button("Create") {
+                    let n = setName.trimmingCharacters(in: .whitespacesAndNewlines)
+                    path.append(SetLink(id: store.addSet(named: n.isEmpty ? "New set" : n)))
+                }
+            }
+            .onAppear(perform: openForTest)
+        }
+    }
+
+    private var head: some View {
+        HStack {
+            Text("Songbook").font(.bigTitle).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
+                .lineLimit(1).minimumScaleFactor(0.6)
+            Spacer()
+            RoundIcon(name: "tuningfork", label: "Tuner") { tuning = true }
+        }
+        .buttonStyle(.borderless)
+        .listRowSeparator(.hidden)
+    }
+
+    private var empty: some View {
+        VStack(spacing: 14) {
+            Text("Your songs go here").font(.sheetTitle).foregroundStyle(Color.ink)
+            Text("Bring your songs from the Louie web app with a backup file, or paste a song.").font(.sub).foregroundStyle(Color.ink2).multilineTextAlignment(.center)
+            Button("Import a backup") { importing = true }.buttonStyle(FilledButton())
+            Button("Add a song") { adding = true }.buttonStyle(QuietButton())
+        }
+        .padding(.vertical, 40)
+        .listRowSeparator(.hidden)
+    }
+
+    private var filters: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 18) {
+                    filter(.all, "All", store.songs.count)
+                    filter(.learning, "Learning", store.songs.filter { $0["status"]?.stringValue == "learning" }.count)
+                    filter(.favorites, "Favorites", store.songs.filter { $0["favorite"]?.boolValue == true }.count)
+                    filter(.sets, "Sets", store.sets.count)
+                }
+            }
+            HStack {
+                Text(show == .sets ? count(store.sets.count, "set") : count(found.count, "song")).font(.label).foregroundStyle(Color.muted)
+                Spacer()
+                if show == .sets {
+                    Button("New set") { setName = ""; namingSet = true }.font(.label).frame(minHeight: 44)
+                } else {
+                    Menu {
+                        Picker("Sort songs", selection: Binding(get: { sort }, set: { store.setting("sort", .string($0)) })) {
+                            ForEach(sorts, id: \.0) { Text($0.1).tag($0.0) }
+                        }
+                    } label: {
+                        Label(sorts.first { $0.0 == sort }?.1 ?? "A\u{2013}Z", systemImage: "chevron.down").labelStyle(TrailingIcon())
+                            .font(.label).foregroundStyle(Color.ink).frame(minHeight: 44)
+                    }
+                    .accessibilityLabel("Sort songs")
+                }
+            }
+        }
+        .buttonStyle(.borderless)
+        .listRowSeparator(.hidden)
+    }
+
+    private func filter(_ s: Show, _ name: String, _ n: Int) -> some View {
+        Button { show = s } label: {
+            HStack(spacing: 5) {
+                Text(name).font(.louie(.semibold, 15, .subheadline)).foregroundStyle(show == s ? Color.ink : Color.ink2)
+                Text("\(n)").font(.sub).foregroundStyle(Color.muted)
+            }
+            .frame(minHeight: 44)
+            .overlay(alignment: .bottom) { if show == s { Rectangle().fill(Color.tealText).frame(height: 2) } }
+        }
+        .accessibilityLabel("\(name), \(n)")
+        .accessibilityAddTraits(show == s ? .isSelected : [])
+    }
+
+    @ViewBuilder private var songRows: some View {
+        let list = found
+        if list.isEmpty {
+            VStack(spacing: 12) {
+                Text(words.isEmpty ? "Nothing here yet." : "No song matches \u{201C}\(words)\u{201D}.").font(.sub).foregroundStyle(Color.ink2)
+                if !words.isEmpty { Button("Add it") { adding = true }.buttonStyle(FilledButton()) }
+            }
+            .frame(maxWidth: .infinity).padding(.vertical, 30).listRowSeparator(.hidden)
+        }
+        ForEach(list, id: \.song.songId) { hit in
+            Button { typing = false; path.append(SongLink(id: hit.song.songId)) } label: { SongRow(song: hit.song, line: hit.line) }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("song-\(hit.song.songId)")
+                .swipeActions { Button("Delete", role: .destructive) { store.deleteSong(hit.song.songId) } }
+        }
+    }
+
+    @ViewBuilder private var setRows: some View {
+        if store.sets.isEmpty { Text("A set is a list of songs in the order you play them.").font(.sub).foregroundStyle(Color.ink2).padding(.vertical, 30).listRowSeparator(.hidden) }
+        ForEach(store.sets, id: \.songId) { s in
+            Button { path.append(SetLink(id: s.songId)) } label: {
+                HStack(spacing: 14) {
+                    LetterTile(title: s["name"]?.stringValue ?? "Set")
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(s["name"]?.stringValue ?? "Set").font(.row).foregroundStyle(Color.ink)
+                        Text(count(s["songIds"]?.arrayValue?.count ?? 0, "song")).font(.sub).foregroundStyle(Color.ink2)
+                    }
+                    Spacer()
+                }
+                .frame(minHeight: 60).contentShape(Rectangle())
+                .accessibilityElement(children: .combine)
+            }
+            .buttonStyle(.plain)
+            .swipeActions { Button("Delete", role: .destructive) { store.deleteSet(s.songId) } }
+        }
+    }
+
+    private var searchBar: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "magnifyingglass").foregroundStyle(Color.tealText).accessibilityHidden(true)
+            TextField("Search or add a song", text: $words).font(.louie(.medium, 16)).foregroundStyle(Color.ink)
+                .focused($typing).submitLabel(.search).autocorrectionDisabled()
+                .frame(minHeight: 50)
+            if !words.isEmpty {
+                Button { words = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Color.muted).frame(width: 44, height: 44) }
+                    .accessibilityLabel("Clear search")
+            }
+            Button { adding = true } label: { Image(systemName: "plus").font(.system(size: 19, weight: .bold)).foregroundStyle(Color.tealText).frame(width: 44, height: 44) }
+                .accessibilityLabel("Add a song")
+        }
+        .padding(.leading, 16).padding(.trailing, 6)
+        .modifier(Plate())
+        .padding(.horizontal, 12).padding(.bottom, 8)
+    }
+
+    private func openForTest() {
+        #if DEBUG
+        if let id = Demo.value("LOUIE_SONG"), path.isEmpty, store.song(id) != nil { path.append(SongLink(id: id)) }
+        if Demo.flag("-tuner") { tuning = true }
+        if Demo.flag("-add") { adding = true }
+        #endif
+    }
+}
+
+struct TrailingIcon: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 4) { configuration.title; configuration.icon.font(.system(size: 10, weight: .bold)) }
+    }
+}
+
+struct SongLink: Hashable { let id: String; var set: String? }
+struct SetLink: Hashable { let id: String }
+
+extension Json {
+    /// The id of a song or a set.
+    var songId: String { self["id"]?.stringValue ?? "" }
+}

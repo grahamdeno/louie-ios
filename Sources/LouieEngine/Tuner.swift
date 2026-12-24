@@ -160,3 +160,223 @@ public func detectPitch(_ buf: [Float], _ sampleRate: Double, minRms: Double = 0
     let shift = den != 0 ? (a - c) / (2 * den) : 0
     return sampleRate / (Double(tau) + shift)
 }
+
+// MARK: Tuning a guitar
+
+/// Cents from a note: negative is flat.
+public func centsOff(_ freq: Double, _ note: String, _ a4: Double = 440) -> Double {
+    1200 * log2(freq / noteFreq(note, a4))
+}
+
+/// Folds a reading that slipped an octave back onto the string being tuned (`index`), or onto any string (-1).
+public func octaveFix(_ freq: Double, _ tuning: String = "standard", _ a4: Double = 440, _ index: Int = -1) -> Double {
+    let notes = (tunings[tuning] ?? tunings["standard"])?.notes ?? []
+    func near(_ f: Double) -> Double {
+        if notes.indices.contains(index) { return abs(centsOff(f, notes[index], a4)) }
+        return notes.map { abs(centsOff(f, $0, a4)) }.min() ?? 0
+    }
+    if near(freq) <= 60 { return freq }
+    for f in [freq / 2, freq * 2] where near(f) <= 60 { return f }
+    return freq
+}
+
+/// Listens to a guitar being tuned: turns short stretches of sound into a steady reading, a word of advice and a
+/// string marked done once it has held its note. Ported from the web app's tuner.js. It touches no microphone.
+public struct TunerEar {
+    public enum Mode: String, CaseIterable { case acoustic, electric, chromatic }
+    public enum Moment: Equatable { case inZone, stringDone(Int), allDone }
+
+    public struct Reading: Equatable {
+        /// The string (0 low E to 5 high e), or -1 in chromatic mode.
+        public var index: Int
+        public var note: String
+        public var octave: Int
+        public var cents: Int
+        public var hz: Double
+        public var good: Bool
+        public var say: String
+    }
+
+    public var mode: Mode { didSet { quiet() } }
+    public var tuning: String { didSet { again() } }
+    public var guided: Bool { didSet { lock = -1; current = guided ? nextString : -1; quiet() } }
+    public var a4: Double
+    public private(set) var done = [Bool](repeating: false, count: 6)
+    public private(set) var current: Int
+    public private(set) var reading: Reading?
+    /// How far each string had drifted when first heard.
+    public private(set) var firstHeard = [Int?](repeating: nil, count: 6)
+    public var finished: Bool { done.allSatisfy { $0 } }
+
+    private var lock = -1
+    private var hits: [Double] = []
+    private var floor: Double?
+    private var level = 0.0
+    private var attackUntil = 0.0
+    private var heardAt = 0.0
+    private var shownIndex = -1
+    private var shown: Double?
+    private var pending: (key: String, n: Int)?
+    private var holdSince: Double?
+    private var chroma: (key: String, note: NoteReading, hz: Double)?
+
+    public init(mode: Mode = .acoustic, tuning: String = "standard", guided: Bool = true, a4: Double = 440) {
+        self.mode = mode
+        self.tuning = tunings[tuning] == nil ? "standard" : tuning
+        self.guided = guided
+        self.a4 = min(450, max(430, a4.isFinite ? a4 : 440))
+        current = guided ? 0 : -1
+    }
+
+    public var notes: [String] { (tunings[tuning] ?? tunings["standard"])?.notes ?? [] }
+
+    /// A string's name on the headstock: the thin E is "e".
+    public func name(_ i: Int) -> String {
+        guard notes.indices.contains(i) else { return "" }
+        func plain(_ n: String) -> String { String(n.prefix { !$0.isNumber && $0 != "-" }).replacingOccurrences(of: "b", with: "\u{266D}").replacingOccurrences(of: "#", with: "\u{266F}") }
+        let n = plain(notes[i])
+        return i == 5 && n == plain(notes[0]) ? n.lowercased() : n
+    }
+
+    /// The first string not yet in tune, or -1.
+    private var nextString: Int { done.firstIndex(of: false) ?? -1 }
+
+    /// Starts over: every string is to be tuned again.
+    public mutating func again() {
+        done = [Bool](repeating: false, count: 6)
+        lock = -1
+        current = guided ? 0 : -1
+        quiet()
+    }
+
+    /// The player picked a string.
+    public mutating func pick(_ i: Int) {
+        guard (0..<6).contains(i) else { return }
+        if guided {
+            current = i
+            done[i] = false
+        } else {
+            lock = lock == i ? -1 : i
+            current = lock
+        }
+        quiet()
+    }
+
+    private mutating func quiet() {
+        hits = []
+        reading = nil
+        shown = nil
+        holdSince = nil
+        pending = nil
+        chroma = nil
+    }
+
+    /// Hears one stretch of sound (about 4,096 samples). `now` is in milliseconds.
+    public mutating func hear(_ samples: [Float], sampleRate: Double, now: Double) -> [Moment] {
+        guard !samples.isEmpty, sampleRate > 0 else { return [] }
+        var sum = 0.0
+        var count = 0.0
+        for i in stride(from: 0, to: samples.count, by: 4) where samples[i].isFinite {
+            sum += Double(samples[i]) * Double(samples[i])
+            count += 1
+        }
+        let lvl = (sum / max(1, count)).squareRoot()
+        // How loud the room is when nothing plays. It falls quickly and rises slowly, so a ringing string never counts as room.
+        if let f = floor { floor = lvl < f ? f * 0.7 + lvl * 0.3 : f * 0.995 + min(lvl, f * 3) * 0.005 } else { floor = min(lvl, 0.004) }
+        let sounding = now - heardAt < 400 && !hits.isEmpty
+        let minRms = min(0.01, max(0.0007, (floor ?? 0) * (sounding ? 1.3 : 2)))
+        // a pluck's first instant is noisy and sharp: skip it
+        if lvl > max(minRms * 4, 0.006) && lvl > level * 2 { attackUntil = now + 35; hits = [] }
+        level = lvl
+        if now < attackUntil { return [] }
+        var f = detectPitch(samples, sampleRate, minRms: minRms, clarity: sounding ? 0.5 : 0.4)
+        let strings = notes
+        let target = mode == .chromatic ? -1 : guided ? current : lock >= 0 ? lock : sounding ? current : -1
+        if strings.indices.contains(target) {
+            // look near the string being tuned too, and prefer that unless another string was clearly heard
+            let hz = noteFreq(strings[target], a4)
+            let near = detectPitch(samples, sampleRate, minRms: minRms, clarity: 0.6, range: (hz * 0.7, hz * 1.42))
+            let other = f > 0 && abs(centsOff(f, strings[target], a4)) > 600
+                && strings.indices.contains { $0 != target && abs(centsOff(f, strings[$0], a4)) < 50 }
+            if near > 0 && !other { f = near }
+        }
+        guard f > 0, f.isFinite else {
+            if now - heardAt > 2000 && !hits.isEmpty { quiet() }
+            return []
+        }
+        heardAt = now
+        if mode != .chromatic { f = octaveFix(f, tuning, a4, guided ? current : lock) }
+        hits = Array(hits.suffix(2)) + [f]
+        if hits.count == 1 { return [] }
+        if hits.count == 2 && abs(1200 * log2(hits[0] / hits[1])) > 50 { hits = [f]; return [] }
+        let steady = hits.sorted()[hits.count >> 1]
+        if mode == .chromatic { readNote(steady); return [] }
+        return readString(steady, now)
+    }
+
+    private mutating func readString(_ f: Double, _ now: Double) -> [Moment] {
+        if finished { return [] }
+        let strings = notes
+        var i = guided ? current : lock >= 0 ? lock : nearestString(f, tuning, a4)?.index ?? -1
+        guard strings.indices.contains(i) else { return [] }
+        // another string takes over only after three readings in a row
+        if !guided && lock < 0 && current >= 0 && i != current {
+            pending = pending?.key == String(i) ? (String(i), (pending?.n ?? 0) + 1) : (String(i), 1)
+            if (pending?.n ?? 0) < 3 { i = current }
+        } else { pending = nil }
+        let raw = centsOff(f, strings[i], a4)
+        if i != shownIndex { shown = nil }
+        shownIndex = i
+        let eased: Double
+        if let s = shown, abs(raw - s) <= 20 { eased = s * 0.55 + raw * 0.45 } else { eased = raw }
+        shown = eased
+        let cents = safeInt(jsRound(eased))
+        if hits.count >= 3 && firstHeard[i] == nil { firstHeard[i] = cents }
+        let advice = tuneAdvice(Double(cents))
+        let good = advice.tone == "good"
+        var out: [Moment] = []
+        if good && reading?.good != true && !done[i] { out.append(.inZone) }
+        if !guided && lock < 0 { current = i }
+        let n = name(i)
+        var say = good ? "\(n) is in tune \u{B7} hold it" : advice.tone == "off" ? "\(advice.say) the \(n) string" : advice.say
+        if advice.tone == "far" {
+            if let near = nearestString(f, tuning, a4), near.index != i, abs(near.cents) <= 50 {
+                say = "That's the \(name(near.index)) string \u{B7} play \(n)"
+            } else { say = "\(advice.say) (\(n) string)" }
+        }
+        reading = Reading(index: i, note: n, octave: Int(String(strings[i].last ?? "0")) ?? 0, cents: cents, hz: f, good: good, say: say)
+        if abs(cents) > Int(Tune.slack) { holdSince = nil }
+        guard good else { return out }
+        if holdSince == nil { holdSince = now }
+        guard let since = holdSince, now - since >= Tune.hold, !done[i] else { return out }
+        done[i] = true
+        quiet()
+        if finished {
+            current = -1
+            out.append(.allDone)
+        } else {
+            out.append(.stringDone(done.filter { $0 }.count))
+            if guided { current = nextString }
+        }
+        return out
+    }
+
+    private mutating func readNote(_ f: Double) {
+        guard var n = nearestNote(f, a4) else { return }
+        var key = n.name + String(n.octave)
+        // near the edge between two notes, a new one shows only after three readings in a row
+        if let c = chroma, key != c.key {
+            pending = pending?.key == key ? (key, (pending?.n ?? 0) + 1) : (key, 1)
+            if (pending?.n ?? 0) < 3 && abs(n.cents) > 35 {
+                let away = safeInt(jsRound(1200 * log2(f / c.hz)))
+                if abs(away) < 80 { n = NoteReading(name: c.note.name, octave: c.note.octave, cents: away); key = c.key }
+            }
+        } else { pending = nil }
+        if chroma?.key != key { chroma = (key, n, f * pow(2, -Double(n.cents) / 1200)) }
+        let a = abs(n.cents)
+        let good = Double(a) <= Tune.good
+        let say = good ? "In tune" : a <= 12 ? (n.cents < 0 ? "A little flat" : "A little sharp") : n.cents < 0 ? "Flat" : "Sharp"
+        reading = Reading(index: -1, note: n.name.replacingOccurrences(of: "b", with: "\u{266D}").replacingOccurrences(of: "#", with: "\u{266F}"),
+                          octave: n.octave, cents: n.cents, hz: f, good: good, say: say)
+    }
+}

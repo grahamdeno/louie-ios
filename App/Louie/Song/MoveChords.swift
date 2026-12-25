@@ -73,10 +73,7 @@ struct MoveChordsView: View {
             ForEach(l.words) { w in
                 let target = mine && drag?.word == w.id
                 VStack(alignment: .leading, spacing: 0) {
-                    HStack(spacing: 4) {
-                        ForEach(w.chords) { s in chip(l, w, s) }
-                    }
-                    .frame(minHeight: 44, alignment: .bottomLeading)
+                    if !w.chords.isEmpty { HStack(spacing: 4) { ForEach(w.chords) { s in chip(l, w, s) } } }
                     Text(w.text).font(.louie(.bold, 27, .title)).foregroundStyle(Color.ink)
                         .padding(.horizontal, 5).padding(.vertical, 2)
                         .background { if target { RoundedRectangle(cornerRadius: 10).fill(Color.soon.opacity(0.2)).overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.soon, lineWidth: 2)) } }
@@ -238,7 +235,7 @@ struct MoveChordsView: View {
     }
 }
 
-/// Lays words out like text, wrapping at the edge.
+/// Lays words out like text, wrapping at the edge. The words of a row stand on one line, with room for chords only where there are some.
 struct Flow: Layout {
     var across: CGFloat = 8
     var down: CGFloat = 8
@@ -249,19 +246,22 @@ struct Flow: Layout {
         return CGSize(width: w.isFinite ? w : p.width, height: p.height)
     }
     func placeSubviews(in b: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        for (v, at) in zip(subviews, place(b.width, subviews).points) { v.place(at: CGPoint(x: b.minX + at.x, y: b.minY + at.y), proposal: ProposedViewSize(width: b.width, height: nil)) }
+        for (v, at) in zip(subviews, place(b.width, subviews).points) { v.place(at: CGPoint(x: b.minX + at.x, y: b.minY + at.y), anchor: .bottomLeading, proposal: ProposedViewSize(width: b.width, height: nil)) }
     }
     private func place(_ width: CGFloat, _ views: Subviews) -> (points: [CGPoint], width: CGFloat, height: CGFloat) {
         var x: CGFloat = 0, y: CGFloat = 0, row: CGFloat = 0, most: CGFloat = 0
         var out: [CGPoint] = []
+        var first = 0
+        func stand() { for i in first..<out.count { out[i].y = y + row }; first = out.count }
         for v in views {
             let s = v.sizeThatFits(ProposedViewSize(width: width, height: nil))
-            if x > 0 && x + s.width > width { x = 0; y += row + down; row = 0 }
+            if x > 0 && x + s.width > width { stand(); x = 0; y += row + down; row = 0 }
             out.append(CGPoint(x: x, y: y))
             x += s.width + across
             most = max(most, x - across)
             row = max(row, s.height)
         }
+        stand()
         return (out, most, y + row)
     }
 }

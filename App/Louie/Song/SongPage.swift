@@ -44,7 +44,9 @@ struct SongPage: View {
         .animation(.easeInOut(duration: 0.3), value: stage.finished)
         // the song never runs under the clock
         .overlay(alignment: .top) {
-            if !stage.finished { Color.base.opacity(stage.scrolled ? 1 : 0).ignoresSafeArea(edges: .top).frame(height: 0).accessibilityHidden(true) }
+            if !stage.finished { LinearGradient(colors: [Color.base, Color.base.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 22)
+                .background(alignment: .top) { Color.base.frame(height: 0).ignoresSafeArea(edges: .top) }
+                .opacity(stage.scrolled ? 1 : 0).allowsHitTesting(false).accessibilityHidden(true) }
         }
         .background(Color.base)
         .toolbar(.hidden, for: .navigationBar)
@@ -287,6 +289,10 @@ private struct SongProgress: View {
             }
         }
         .frame(height: 4).padding(.horizontal, 24).padding(.bottom, 10)
+        .background(alignment: .bottom) {
+            LinearGradient(colors: [Color.base.opacity(0), Color.base, Color.base], startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea(edges: .bottom).frame(height: 56)
+        }
         .allowsHitTesting(false).accessibilityHidden(true)
     }
 }

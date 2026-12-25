@@ -67,7 +67,6 @@ final class SheetRow: UIView {
     private var tabLines: [String] = []
     /// Each segment's left edge, as a share of the row's width.
     private(set) var along: [Double] = []
-    private(set) var barShown = true
     /// VoiceOver's double tap.
     var onActivate: (() -> Void)?
     override func accessibilityActivate() -> Bool {
@@ -142,7 +141,7 @@ final class SheetRow: UIView {
     /// Lays the row out for a width and answers its height.
     func lay(_ width: CGFloat) -> CGFloat {
         var y: CGFloat = 0
-        if case .blank = block { bounds = CGRect(x: 0, y: 0, width: width, height: 10); return 10 }
+        if case .blank = block { bounds = CGRect(x: 0, y: 0, width: width, height: 2); return 2 }
         if !segments.isEmpty {
             let gap: CGFloat = 6
             let least: CGFloat = 26
@@ -194,10 +193,6 @@ final class SheetRow: UIView {
         return NSAttributedString(string: out.joined(separator: "\n"), attributes: [.font: f, .foregroundColor: Ink.text, .paragraphStyle: p])
     }
 
-    func show(bar on: Bool) {
-        barShown = on
-        bar.isHidden = !on
-    }
     var litChords: Int { segments.filter { $0.lit }.count }
     func color(_ c: UIColor) { if played { words?.textColor = c } }
 
@@ -297,7 +292,7 @@ final class SheetView: UIScrollView {
             let height = r.lay(width)
             rowY.append(y)
             places.append(PageLayout.Row(y: Double(y), height: Double(height), played: r.played, section: name))
-            y += height + (name != nil ? 6 : r.played ? 26 : 8)
+            y += height + (name != nil ? 6 : r.played ? 22 : 8)
         }
         if h + y != natural { paused = nil }
         natural = h + y
@@ -357,7 +352,6 @@ final class SheetView: UIScrollView {
         for (i, r) in rows.enumerated() {
             scale(r, 25.0 / 28)
             r.alpha = 1
-            r.show(bar: true)
             r.color(Ink.text)
             r.paint(chord: nil, share: 0, playing: false)
             r.accessibilityHint = r.played ? "Double tap to play from this line" : nil
@@ -386,7 +380,6 @@ final class SheetView: UIScrollView {
         if lastPainted?.row != sung || lastPainted?.chordRow != chordRow {
             for (i, r) in rows.enumerated() where r.played {
                 scale(r, i == sung ? 1 : i == next ? 25.0 / 28 : 22.0 / 28)
-                r.show(bar: i == sung || i == next || i == chordRow)
                 r.color(i == sung ? Ink.text : Ink.lyricNext)
                 if i != chordRow { r.paint(chord: nil, share: 0, playing: true) }
             }

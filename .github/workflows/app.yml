@@ -20,10 +20,6 @@ jobs:
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: xcode-27
     timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [tests, pictures]
     steps:
       - uses: actions/checkout@v4
       - name: Select the newest released Xcode 27
@@ -53,13 +49,12 @@ jobs:
         run: xcrun simctl boot "${{ steps.sim.outputs.main }}" && time xcrun simctl bootstatus "${{ steps.sim.outputs.main }}" > /dev/null
       - name: Tests
         id: tests
-        if: matrix.part == 'tests'
         run: |
           xcodebuild test-without-building -project Louie.xcodeproj -scheme Louie -destination "id=${{ steps.sim.outputs.main }}" -derivedDataPath build/dd > out/test.log 2>&1 && echo ok=1 >> "$GITHUB_OUTPUT" || true
           grep -E "error:|AUDIT|Test Case .*(passed|failed)|Executed" out/test.log | sed "s#$PWD/##" > out/summary.txt || true
           cat out/summary.txt
       - name: Pictures
-        if: matrix.part == 'pictures'
+        if: ${{ !cancelled() && steps.tests.conclusion == 'success' }}
         run: scripts/shots.sh "${{ steps.sim.outputs.main }}" build/dd/Build/Products/Debug-iphonesimulator/Louie.app out/shots
       - name: Save the results to a ci branch
         if: always() && github.event_name == 'push'
@@ -73,7 +68,6 @@ jobs:
           git rm -rq --cached .
           git add -f out
           git commit -qm "Results for ${GITHUB_SHA::7}"
-          git push -qf origin HEAD:refs/heads/ci-${{ matrix.part }}
+          git push -qf origin HEAD:refs/heads/ci-tests HEAD:refs/heads/ci-pictures
       - name: Did every test pass
-        if: matrix.part == 'tests'
         run: '[ "${{ steps.tests.outputs.ok }}" = 1 ] || { grep -E "error:|failed" out/summary.txt | head -20; exit 1; }'

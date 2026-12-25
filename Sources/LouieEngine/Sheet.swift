@@ -228,7 +228,7 @@ public func parseBlocks(_ text: String, _ steps: Int = 0, _ flats: Bool = false)
 
 // MARK: The editor's line model
 
-public struct ChordSpot: Equatable {
+public struct ChordSpot: Equatable, Sendable {
     public var pos: Int
     public var chord: String
 }

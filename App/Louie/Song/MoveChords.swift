@@ -2,275 +2,193 @@ import SwiftUI
 import LouieEngine
 
 /// Moves a song's chords along its words: hold a chord, slide, and it lands on a whole word.
-/// The chord rides in a large tile above the finger, with the word it will land on, so nothing is hidden by a thumb.
+/// Fill the rest copies one part's chords to the parts shaped like it. After that, a moved chord can move in all of them.
 struct MoveChordsView: View {
     @EnvironmentObject private var store: LibraryStore
     @Environment(\.dismiss) private var dismiss
     let id: String
-    /// The sung line to open at, counted from the first.
+    /// The chorded line to open at, counted from the first.
     var start = 0
-    @State private var before: [String] = []
-    @State private var drag: Drag?
-    @State private var places = Places()
-    @GestureState private var held = false
-    @AccessibilityFocusState private var focus: String?
+    @State private var before: [Was] = []
+    @State private var question: Question?
+    @State private var filling = false
+    @State private var memo = Memo()
 
-    struct Drag: Equatable { var line: Int; var nth: Int; var name: String; var aim: Int; var word: Int; var at: CGPoint; var from: CGPoint; var moved = false }
+    /// What Undo puts back.
+    private struct Was { let body: Json?, spots: Json?, pattern: Json? }
 
-    /// Where each word is on the screen. Not published: it changes with every scroll.
-    @MainActor final class Places {
-        var words: [Int: [Int: CGRect]] = [:]
-        /// The lines as last read, so sliding a chord doesn't read the whole song again.
-        private var read: (song: Json, lines: [Line])?
-        func lines(_ song: Json, _ make: () -> [Line]) -> [Line] {
-            if let r = read, r.song == song { return r.lines }
-            let l = make()
-            read = (song, l)
-            return l
+    /// A chord was moved in a part that shares its pattern with others.
+    private struct Question {
+        let line: Int, name: String, part: String
+        let spread: Spread
+        /// The song before the line's first move, and how many steps Undo had then.
+        let text: String, pattern: Json?, depth: Int
+    }
+
+    /// The parts as last read, so the whole song isn't read again each time the page is drawn.
+    @MainActor private final class Memo {
+        private var last: (song: Json, parts: [ChordPart])?
+        func parts(_ song: Json, _ make: () -> [ChordPart]) -> [ChordPart] {
+            if let l = last, l.song == song { return l.parts }
+            let p = make()
+            last = (song, p)
+            return p
         }
     }
 
-    struct Word: Identifiable { let id: Int; let text: String; let pos: Int; var chords: [Spot] }
-    struct Spot: Identifiable { let id: Int; let name: String; let pos: Int }
-    struct Line: Identifiable { let id: Int; let words: [Word] }
-
+    private var song: Json { store.song(id) ?? .null }
     /// The song's text, with each tab as the four spaces the song page draws for it.
-    private var text: String { (store.song(id)?["body"]?.stringValue ?? "").replacingOccurrences(of: "\t", with: "    ") }
+    private var text: String { (song["body"]?.stringValue ?? "").replacingOccurrences(of: "\t", with: "    ") }
 
     var body: some View {
-        let song = store.song(id) ?? .null
-        let lines = places.lines(song) { Self.lines(text, named: SongSheet(song).shown) }
+        let song = song, text = text
+        let parts = memo.parts(song) { ChordPart.read(text, named: SongSheet(song).shown) }
         NavigationStack {
-            ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 18) {
-                        Text("Hold a chord, then slide. It lands on a whole word.").font(.sub).foregroundStyle(Color.ink2)
-                        ForEach(lines) { l in row(l) }
-                    }
-                    .padding(.horizontal, 14).padding(.vertical, 12).padding(.bottom, 80)
+            ChordBoard(intro: "Hold a chord, then slide. It lands on a whole word.", parts: parts, text: text, start: start, move: move) { _ in EmptyView() }
+                .safeAreaInset(edge: .bottom, spacing: 0) { bottom }
+                .navigationTitle("Move chords").navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("Undo", action: undo).disabled(before.isEmpty) }
+                    ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
                 }
-                .scrollDisabled(drag != nil)
-                .onAppear { if lines.indices.contains(start), start > 0 { proxy.scrollTo(lines[start].id, anchor: .center) } }
-            }
-            .background(Color.base)
-            .navigationTitle("Move chords").navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Undo", action: undo).disabled(before.isEmpty) }
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+        }
+        .animation(.easeOut(duration: 0.25), value: question?.line)
+        .fullScreenCover(isPresented: $filling) {
+            FillRestView(text: text, pattern: song["pattern"], named: SongSheet(song).shown) { f in
+                remember()
+                save(f.body, f.pattern)
+                question = nil
+                tap(.medium)
             }
         }
-        .overlay { if let d = drag { lens(d, lines) } }
-        // a hold that the phone cut short, by a call for one, lets go of the chord
-        .onChange(of: held) { _, on in if !on { DispatchQueue.main.async { if !held { drag = nil } } } }
-        .interactiveDismissDisabled(drag != nil)
-        .sensoryFeedback(.selection, trigger: drag?.word) { a, b in a != nil && b != nil }
-        .sensoryFeedback(.impact(weight: .medium), trigger: drag != nil) { _, on in on }
-    }
-
-    private func row(_ l: Line) -> some View {
-        let mine = drag?.line == l.id
-        return Flow(across: 9, down: 8) {
-            ForEach(l.words) { w in
-                let target = mine && drag?.word == w.id
-                VStack(alignment: .leading, spacing: 0) {
-                    if !w.chords.isEmpty { HStack(spacing: 4) { ForEach(w.chords) { s in chip(l, w, s) } } }
-                    Text(w.text).font(.louie(.bold, 27, .title)).foregroundStyle(Color.ink)
-                        .padding(.horizontal, 5).padding(.vertical, 2)
-                        .background { if target { RoundedRectangle(cornerRadius: 10).fill(Color.soon.opacity(0.2)).overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.soon, lineWidth: 2)) } }
-                        .accessibilityHidden(true)
-                }
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { r in places.words[l.id, default: [:]][w.id] = r }
-            }
+        #if DEBUG
+        .onAppear {
+            if Demo.flag("-fill") || Demo.flag("-check") { filling = true }
+            if Demo.flag("-ask") { askForAPicture() }
         }
-        .padding(8)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.card.opacity(mine ? 1 : 0), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .opacity(drag == nil || mine ? 1 : 0.4)
-        .animation(.easeOut(duration: 0.2), value: mine)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(l.words.map { $0.text }.joined(separator: " "))
-        .id(l.id)
+        #endif
     }
 
-    private func chip(_ l: Line, _ w: Word, _ s: Spot) -> some View {
-        let held = drag?.line == l.id && drag?.nth == s.id
-        return Text(s.name).font(.louie(.mono, 21, .title3)).foregroundStyle(Color.tealText).lineLimit(1).fixedSize()
-            .padding(.horizontal, 5).frame(minWidth: 44, minHeight: 44, alignment: .leading)
-            .opacity(held ? 0.25 : 1)
-            .contentShape(Rectangle())
-            .gesture(
-                LongPressGesture(minimumDuration: 0.22).sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .global))
-                    .updating($held) { v, on, _ in if case .second(true, _) = v { on = true } }
-                    .onChanged { v in
-                        guard case .second(true, let d) = v, let d = d else { return }
-                        if let other = drag, other.line != l.id || other.nth != s.id { return }
-                        var now = drag ?? Drag(line: l.id, nth: s.id, name: s.name, aim: w.id, word: w.id, at: d.location, from: d.location)
-                        now.at = d.location
-                        // the chord stays put until the finger has clearly moved
-                        if hypot(d.location.x - now.from.x, d.location.y - now.from.y) > 12 { now.moved = true }
-                        if now.moved, let near = nearest(l.id, d.location), near != now.aim {
-                            now.aim = near
-                            now.word = landing(l, s.id, near)?.word ?? w.id
-                        }
-                        drag = now
-                    }
-                    .onEnded { _ in if drag?.line == l.id, drag?.nth == s.id { drop(l) } }
-            )
-            .accessibilityElement()
-            .accessibilityFocused($focus, equals: "\(l.id)-\(s.id)")
-            .accessibilityLabel("\(s.name), over \(w.text)")
-            .accessibilityHint("Swipe up or down to move it to another word")
-            .accessibilityIdentifier("chord-\(l.id)-\(s.id)")
-            .accessibilityAdjustableAction { way in
-                // a word whose place is taken is passed over
-                let on = way == .increment
-                let ahead = on ? Array(l.words.dropFirst(w.id + 1)) : Array(l.words.prefix(w.id).reversed())
-                for to in ahead {
-                    guard let lands = landing(l, s.id, to.id), on ? lands.word > w.id : lands.word < w.id else { continue }
-                    move(l.id, s.id, to)
-                    UIAccessibility.post(notification: .announcement, argument: "\(s.name), over \(l.words[lands.word].text)")
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { focus = "\(l.id)-\(lands.nth)" }
-                    return
-                }
-                UIAccessibility.post(notification: .announcement, argument: "\(s.name) can't move further")
+    // MARK: The bar at the bottom
+
+    @ViewBuilder private var bottom: some View {
+        if let q = question {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(Self.ask(q.name, q.spread.parts, in: q.part)).font(.sheetTitle).foregroundStyle(Color.ink).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                Text(Self.sharing(q.spread.parts, in: q.part) + " Lines you changed by hand stay as they are.").font(.sub).foregroundStyle(Color.ink2).fixedSize(horizontal: false, vertical: true)
+                Button(Self.everywhere(q.spread.parts, in: q.part)) { everyone(q) }.buttonStyle(FilledButton()).accessibilityIdentifier("move-everywhere")
+                Button("Just here") { question = nil }.buttonStyle(QuietButton())
             }
-    }
-
-    /// The tile above the finger. Near the top of the screen it goes to the side instead.
-    private func lens(_ d: Drag, _ lines: [Line]) -> some View {
-        let word = lines.first { $0.id == d.line }?.words.first { $0.id == d.word }?.text ?? ""
-        return GeometryReader { g in
-            let o = g.frame(in: .global).origin
-            let x = d.at.x - o.x, y = d.at.y - o.y
-            let high = y > 200
-            VStack(spacing: 2) {
-                Text(d.name).font(.custom(Face.title.rawValue, fixedSize: 58)).lineLimit(1).minimumScaleFactor(0.5)
-                Text(word).font(.louie(.semibold, 18, .body)).lineLimit(1).minimumScaleFactor(0.6)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+            .padding(.horizontal, 16).padding(.top, 20).padding(.bottom, 10)
+            .background { UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28, style: .continuous).fill(Color.card).ignoresSafeArea(edges: .bottom).shadow(color: .black.opacity(0.25), radius: 12, y: -2) }
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+        } else if let line = Self.offer(songParts(text)) {
+            VStack(spacing: 10) {
+                Text(line).font(.sub).foregroundStyle(Color.ink2).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                Button("Fill the rest") { filling = true }.buttonStyle(FilledButton()).accessibilityIdentifier("fill-the-rest")
             }
-            .foregroundStyle(Color(Ink.pair(0x2A1E00, 0xFFFFFF)))
-            .padding(.horizontal, 14).frame(minWidth: 118, maxWidth: 200, minHeight: 112)
-            .background(Color.soon, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-            .shadow(color: .black.opacity(0.4), radius: 16, y: 8)
-            .fixedSize()
-            .position(x: high ? min(g.size.width - 84, max(84, x)) : (x < g.size.width / 2 ? g.size.width - 90 : 90), y: high ? y - 128 : max(70, y))
+            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 10)
+            .background { Color.card.ignoresSafeArea(edges: .bottom).overlay(alignment: .top) { Color.hairline.frame(height: 1) } }
         }
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .allowsHitTesting(false).accessibilityHidden(true)
-        .transition(.scale(scale: 0.6).combined(with: .opacity))
     }
 
-    private func nearest(_ line: Int, _ p: CGPoint) -> Int? {
-        places.words[line].flatMap { Self.nearest(in: $0, to: p) }
+    /// What the bar says about filling the rest. Nil when there is nothing to copy, or nowhere to put it.
+    static func offer(_ parts: [SongPart]) -> String? {
+        guard let from = FillRestView.best(parts) else { return nil }
+        let others = parts.filter { $0.id != from.id }
+        if others.isEmpty && !from.lines.contains(where: { $0.chords.isEmpty }) { return nil }
+        let fit = others.filter { partFit($0, like: from).on }
+        if fit.isEmpty { return others.isEmpty ? "The other lines of \(from.name) have no chords yet." : "Copy one part's chords to another." }
+        let n = spelled(fit.count), what = allVerses(fit.map { $0.name } + [from.name]) ? "verse" : "part"
+        return "\(from.name) is set. \(n) more \(what)\(fit.count == 1 ? "" : "s") can use it."
     }
 
-    static func nearest(in words: [Int: CGRect], to p: CGPoint) -> Int? {
-        // a word without a chord is as tall to a finger as its neighbors with one, so a level slide goes from word to word
-        let tall = words.mapValues { r in
-            let top = words.values.filter { abs($0.maxY - r.maxY) < 2 }.map { $0.minY }.min() ?? r.minY
-            return CGRect(x: r.minX, y: top, width: r.width, height: r.maxY - top)
+    static func spelled(_ n: Int) -> String {
+        let f = NumberFormatter()
+        f.numberStyle = .spellOut
+        f.locale = Locale(identifier: "en_US")
+        return (f.string(from: NSNumber(value: n)) ?? "\(n)").capitalized(with: f.locale)
+    }
+
+    static func allVerses(_ names: [String]) -> Bool { names.allSatisfy { $0.lowercased().hasPrefix("verse") } }
+
+    static func ask(_ chord: String, _ others: [String], in part: String) -> String {
+        if others.isEmpty { return "Move \(chord) on the other lines too?" }
+        return "Move \(chord) in the other \(allVerses(others + [part]) ? "verse" : "part")\(others.count == 1 ? "" : "s") too?"
+    }
+    static func sharing(_ others: [String], in part: String) -> String {
+        if others.isEmpty { return "Other lines of \(part) use this pattern." }
+        if others.count > 4 { return "\(spelled(others.count)) other \(allVerses(others + [part]) ? "verses" : "parts") use this pattern." }
+        return "\(others.formatted(.list(type: .and).locale(Locale(identifier: "en_US")))) use\(others.count == 1 ? "s" : "") this pattern."
+    }
+    static func everywhere(_ others: [String], in part: String) -> String {
+        others.isEmpty ? "Every line" : allVerses(others + [part]) ? "Every verse" : "Every part"
+    }
+
+    // MARK: Moving
+
+    private func move(_ l: ChordPart.Line, _ s: ChordPart.Spot, _ to: Int) -> String? {
+        let now = text
+        let next = moveChord(now, line: l.line, nth: s.id, to: to)
+        guard next != now else { return nil }
+        // moves on one line are one question, asked from where the line began
+        let from = question?.line == l.line ? question : nil
+        let first = from?.text ?? now, pattern = from.map { $0.pattern } ?? song["pattern"], depth = from?.depth ?? before.count
+        remember()
+        if next == first {
+            save(next, pattern)
+            question = nil
+            return nil
         }
-        return tall.min { far($0.value, p) < far($1.value, p) }?.key
-    }
-    private static func far(_ r: CGRect, _ p: CGPoint) -> CGFloat {
-        let dx = max(0, r.minX - p.x, p.x - r.maxX), dy = max(0, r.minY - p.y, p.y - r.maxY)
-        return dx + dy * 3 // a word on the same row of text wins
+        // the move is kept here at once; the other parts wait for an answer
+        save(next, keepJustHere(next, line: l.line, pattern: pattern))
+        let part = songParts(now).first { $0.id == l.spot.part }?.name ?? ""
+        question = spreadMove(before: first, after: next, line: l.line, pattern: pattern).map {
+            Question(line: l.line, name: s.name, part: part, spread: $0, text: first, pattern: pattern, depth: depth)
+        }
+        return question.map { Self.ask($0.name, $0.spread.parts, in: part) + " The answers are at the bottom of the page." }
     }
 
-    private func drop(_ l: Line) {
-        guard let d = drag else { return }
-        drag = nil
-        guard d.moved, let w = l.words.first(where: { $0.id == d.aim }), !w.chords.contains(where: { $0.id == d.nth }) else { return }
-        move(d.line, d.nth, w)
+    private func everyone(_ q: Question) {
+        // one Undo takes back the move and everything that followed it
+        if before.count > q.depth + 1 { before.removeSubrange((q.depth + 1)...) }
+        save(q.spread.body, q.spread.pattern)
+        question = nil
         tap(.medium)
-    }
-
-    /// Where a chord really lands, and its number on the line then. Chords can't share a place, so a crowded line may
-    /// push it along. Nil when it can't move there.
-    private func landing(_ l: Line, _ nth: Int, _ to: Int) -> (word: Int, nth: Int)? {
-        guard let next = movedChord(text, line: l.id, nth: nth, to: l.words[to].pos), next.body != text,
-              let w = Self.lines(next.body).first(where: { $0.id == l.id })?.words.first(where: { $0.chords.contains { $0.id == next.nth } }) else { return nil }
-        return (min(w.id, l.words.count - 1), next.nth)
-    }
-
-    private func move(_ line: Int, _ nth: Int, _ w: Word) {
-        let was = store.song(id)?["body"]?.stringValue ?? ""
-        let next = moveChord(text, line: line, nth: nth, to: w.pos)
-        guard next != text else { return }
-        before.append(was)
-        save(next)
+        UIAccessibility.post(notification: .announcement, argument: "\(q.name) moved")
     }
 
     private func undo() {
         guard let was = before.popLast() else { return }
-        save(was)
+        store.editSong(id) { s in
+            s["body"] = was.body
+            s["spots"] = was.spots
+            s["pattern"] = was.pattern
+        }
+        question = nil
         tap()
     }
 
-    private func save(_ text: String) {
+    private func remember() { before.append(Was(body: song["body"], spots: song["spots"], pattern: song["pattern"])) }
+
+    private func save(_ text: String, _ pattern: Json?) {
         store.editSong(id) { s in
             s["body"] = .string(text)
+            s["pattern"] = pattern
             // chords the player placed are never lined up again by the lyrics lookup
             if s["spots"] != nil || s["ai"] == .string("chart") { s["spots"] = .string("mine") }
         }
     }
 
-    /// The song's sung lines that have chords, cut into words. A chord belongs to the word it starts in or after.
-    static func lines(_ body: String, named: (String) -> String = { $0 }) -> [Line] {
-        chordModel(body).compactMap { l in
-            guard case .lyric(let i, _, _, let text, let chords) = l, !chords.isEmpty else { return nil }
-            var words: [Word] = []
-            var at = 0
-            var part = ""
-            var from = 0
-            for c in text {
-                if c.isWhitespace { if !part.isEmpty { words.append(Word(id: words.count, text: part, pos: from, chords: [])); part = "" } } else {
-                    if part.isEmpty { from = at }
-                    part.append(c)
-                }
-                at += c.utf16.count
-            }
-            if !part.isEmpty { words.append(Word(id: words.count, text: part, pos: from, chords: [])) }
-            guard !words.isEmpty else { return nil }
-            let order = chords.enumerated().sorted { ($0.element.pos, $0.offset) < ($1.element.pos, $1.offset) }
-            for (n, c) in order.enumerated() {
-                var w = words.lastIndex { $0.pos <= c.element.pos } ?? 0
-                // over the gap before a word it is that word's, as the song page draws it
-                let end = words[w].pos + words[w].text.utf16.count
-                if c.element.pos >= end, w + 1 < words.count, words[w + 1].pos - end < 4 { w += 1 }
-                words[w].chords.append(Spot(id: n, name: named(c.element.chord), pos: c.element.pos))
-            }
-            return Line(id: i, words: words)
-        }
+    #if DEBUG
+    private func askForAPicture() {
+        let f = fillRest(text, pattern: nil, from: 0, .lineByLine, to: [1, 3])
+        save(f.body, f.pattern)
+        let l = ChordPart.read(f.body)[0].lines[0]
+        _ = move(l, l.words.flatMap { $0.chords }[1], l.words[2].pos)
     }
-}
-
-/// Lays words out like text, wrapping at the edge. The words of a row stand on one line, with room for chords only where there are some.
-struct Flow: Layout {
-    var across: CGFloat = 8
-    var down: CGFloat = 8
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let w = proposal.width ?? .infinity
-        let p = place(w, subviews)
-        return CGSize(width: w.isFinite ? w : p.width, height: p.height)
-    }
-    func placeSubviews(in b: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        for (v, at) in zip(subviews, place(b.width, subviews).points) { v.place(at: CGPoint(x: b.minX + at.x, y: b.minY + at.y), anchor: .bottomLeading, proposal: ProposedViewSize(width: b.width, height: nil)) }
-    }
-    private func place(_ width: CGFloat, _ views: Subviews) -> (points: [CGPoint], width: CGFloat, height: CGFloat) {
-        var x: CGFloat = 0, y: CGFloat = 0, row: CGFloat = 0, most: CGFloat = 0
-        var out: [CGPoint] = []
-        var first = 0
-        func stand() { for i in first..<out.count { out[i].y = y + row }; first = out.count }
-        for v in views {
-            let s = v.sizeThatFits(ProposedViewSize(width: width, height: nil))
-            if x > 0 && x + s.width > width { stand(); x = 0; y += row + down; row = 0 }
-            out.append(CGPoint(x: x, y: y))
-            x += s.width + across
-            most = max(most, x - across)
-            row = max(row, s.height)
-        }
-        stand()
-        return (out, most, y + row)
-    }
+    #endif
 }

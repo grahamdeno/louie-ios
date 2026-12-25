@@ -32,6 +32,12 @@ public func movedChord(_ body: String, line: Int, nth: Int, to pos: Int) -> (bod
 
 private func write(_ body: String, _ line: Int, _ chordLine: Int, _ inline: Bool, _ text: String, _ chords: [ChordSpot]) -> String {
     var lines = jsSplit(normalizeNewlines(body), "\n")
+    writeChords(&lines, line: line, chordLine: chordLine, inline: inline, text: text, chords: chords)
+    return lines.joined(separator: "\n")
+}
+
+/// Puts a line's chords into the body's lines: inside the words, or on the row above, which is added when there is none.
+func writeChords(_ lines: inout [String], line: Int, chordLine: Int, inline: Bool, text: String, chords: [ChordSpot]) {
     func pad(_ s: String, _ n: Int) -> String { s + String(repeating: " ", count: max(0, n - jsLen(s))) }
     func trimEnd(_ s: String) -> String { String(s.reversed().drop { $0.isWhitespace }.reversed()) }
     if inline {
@@ -40,11 +46,10 @@ private func write(_ body: String, _ line: Int, _ chordLine: Int, _ inline: Bool
         var from = 0
         for c in chords { s += jsSlice(padded, from, c.pos) + "[\(c.chord)]"; from = c.pos }
         lines[line] = trimEnd(s + jsSlice(padded, from))
-        return lines.joined(separator: "\n")
+        return
     }
     var row = ""
     for c in chords { row = pad(row, max(c.pos, row.isEmpty ? 0 : jsLen(row) + 1)) + c.chord }
     lines[line] = trimEnd(text)
     if chordLine >= 0 { lines[chordLine] = row } else { lines.insert(row, at: line) }
-    return lines.joined(separator: "\n")
 }

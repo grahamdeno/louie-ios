@@ -7,7 +7,8 @@ Follows Graham's playbook (grahamdeno/playbook, version 1.5.0).
 - Item 1, the engine, is merged (PR 2).
 - Build 1 is merged (PR 3) and in internal TestFlight as 1.0 (1001).
 - Item 5, the new design, is merged (PR 4) and in internal TestFlight as 1.0 (1002).
-- Item 6, Get the song, is being built on `build-3-lookup`. Next: a merge go, then a test build go.
+- Item 6, Get the song, is merged (PR 5). Not in TestFlight yet.
+- Item 7, Fill the rest, is being built on `build-fill-pattern`. Approved through the merge and one TestFlight build, which also carries item 6.
 
 ## Product specifics
 
@@ -20,7 +21,7 @@ Follows Graham's playbook (grahamdeno/playbook, version 1.5.0).
 
 1. The engine, held to `answers/`.
 2. Build 1: import, Songbook, song page, metronome, tuner, guitar recorder, click-delay test.
-3. Build 2: the new design (item 5), then Get the song (item 6), then Apple Music and Tap along.
+3. Build 2: the new design (item 5), then Get the song (item 6), then Fill the rest (item 7), then Apple Music and Tap along.
 4. Build 3: lessons and the game. Waits if build 2 misses 85% on two-chord checks.
 5. App Store, a separate go or no-go.
 
@@ -40,6 +41,7 @@ Follows Graham's playbook (grahamdeno/playbook, version 1.5.0).
 | 2026-12-24 | The list of fonts leaves the Me screen | The font license asks for its text inside the app, not on a screen |
 | 2026-12-24 | Get the song looks lyrics up on LRCLIB in TestFlight builds, behind one replaceable source, with pasting your own beside it | Graham is the only user now. The source is settled before any App Store submission |
 | 2026-12-25 | Get the song finds the words and the chords. Chords come through the player's own Anthropic key, as in the web app | Words without chords still leave the harder half to find |
+| 2026-12-25 | Fill the rest comes before Apple Music and Tap along | Placing every chord of every verse by hand is slow |
 
 **Open:** which lyrics source the App Store version uses (before stage 5). Which Louie goes to the App Store (before stage 5).
 
@@ -120,3 +122,21 @@ As a player, I want to type a song's name and get its words with the chords over
 **Not here yet:** the cover, the recording and a preview from Apple Music; the measured tempo; lining up songs already in the library; keeping a found song after the app is closed.
 
 **Before the App Store:** settle the lyrics source, and answer App Privacy for what Get the song sends.
+
+### 7. Fill the rest. Story, approved 2026-12-25
+
+As a player, I want to set a chord pattern once and repeat it through the song, so that I don't place every chord by hand.
+
+1. Given one part has chords, when I tap Fill the rest on the Move chords screen, then parts with a similar line count and line length are selected. Others are listed but off.
+2. Given Line by line, then each line takes the chords of its matching line. Given Same every line, then one line's chords fill them all.
+3. Given different words, then each chord lands on the start of the word nearest the same syllable.
+4. Given a part has extra lines, then those stay empty and are marked "No chords yet".
+5. Given the preview, then new chords are outlined and nothing is saved until I keep it. I can skip any part, and one Undo takes it all back.
+6. Given I later move a chord in a repeated part, then Louie asks "Every verse" or "Just here". Lines changed by hand are never overwritten.
+7. The words never change.
+
+Out of scope: AI, Tap along, the web app.
+
+**Saved data:** one new field on a song, `pattern`. It holds the chords of each pattern by syllable, and which parts use it, found by a fingerprint of their words. It holds no lyrics. A song without it is read as before, and a part whose words have changed simply stops following.
+
+**How it guesses:** syllables are counted by rule, so some words count wrong and a chord can land a word away. That is why the preview comes before saving. Mockup: four screens approved with the story.

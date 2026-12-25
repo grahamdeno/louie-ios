@@ -32,6 +32,7 @@ struct LouieApp: App {
             try? FileManager.default.removeItem(at: folder)
             let store = LibraryStore(folder: folder)
             if Demo.on, let b = try? CheckedBackup.read(Data(Demo.backup.utf8)) { _ = store.take(b) }
+            if Demo.flag("-verses"), let s = try? Json.parse(Demo.verses) { store.add(s) }
             return store
         }
         #endif

@@ -94,7 +94,7 @@ final class LouieUITests: XCTestCase {
         XCTAssertTrue(chord.waitForExistence(timeout: 8))
         let was = chord.label
         let from = chord.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
-        from.press(forDuration: 0.6, thenDragTo: from.withOffset(CGVector(dx: 150, dy: 30)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        from.press(forDuration: 0.6, thenDragTo: from.withOffset(CGVector(dx: -110, dy: 30)), withVelocity: .slow, thenHoldForDuration: 0.3)
         XCTAssertNotEqual(chord.label, was)
         XCTAssertTrue(chord.label.hasPrefix("F, over "), chord.label)
         // a second line still moves after the first one has

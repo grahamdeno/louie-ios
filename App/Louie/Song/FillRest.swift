@@ -132,13 +132,13 @@ struct FillRestView: View {
     private var ways: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 0) { wayButton("Line by line", !same) { same = false }; wayButton("Same every line", same) { same = true } }
-            VStack(spacing: 0) { wayButton("Line by line", !same) { same = false }; wayButton("Same every line", same) { same = true } }
+            VStack(spacing: 0) { wayButton("Line by line", !same, wraps: true) { same = false }; wayButton("Same every line", same, wraps: true) { same = true } }
         }
         .padding(3).background(Color.mesh, in: RoundedRectangle(cornerRadius: 14))
     }
-    private func wayButton(_ name: String, _ on: Bool, _ act: @escaping () -> Void) -> some View {
+    private func wayButton(_ name: String, _ on: Bool, wraps: Bool = false, _ act: @escaping () -> Void) -> some View {
         Button { act(); tap() } label: {
-            Text(name).font(.louie(.semibold, 16)).foregroundStyle(on ? Color.base : Color.ink).fixedSize()
+            Text(name).font(.louie(.semibold, 16)).foregroundStyle(on ? Color.base : Color.ink).multilineTextAlignment(.center).fixedSize(horizontal: !wraps, vertical: true)
                 .padding(.horizontal, 8).frame(maxWidth: .infinity, minHeight: 44)
                 .background(on ? Color.ink : .clear, in: RoundedRectangle(cornerRadius: 11)).contentShape(Rectangle())
         }

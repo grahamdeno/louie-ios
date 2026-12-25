@@ -86,7 +86,9 @@ struct MoveChordsView: View {
         } else if let line = Self.offer(songParts(text)) {
             VStack(spacing: 10) {
                 Text(line).font(.sub).foregroundStyle(Color.ink2).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                Button("Fill the rest") { filling = true }.buttonStyle(FilledButton()).accessibilityIdentifier("fill-the-rest")
+                let fill = Button("Fill the rest") { filling = true }.accessibilityIdentifier("fill-the-rest")
+                // it stands out only while parts are waiting for chords
+                if songParts(text).contains(where: { $0.lines.contains { $0.chords.isEmpty } }) { fill.buttonStyle(FilledButton()) } else { fill.buttonStyle(QuietButton()) }
             }
             .dynamicTypeSize(...DynamicTypeSize.accessibility2)
             .frame(maxWidth: .infinity)
@@ -103,14 +105,15 @@ struct MoveChordsView: View {
         let fit = others.filter { partFit($0, like: from).on }
         if fit.isEmpty { return others.isEmpty ? "The other lines of \(from.name) have no chords yet." : "Copy one part's chords to another." }
         let n = spelled(fit.count), what = allVerses(fit.map { $0.name } + [from.name]) ? "verse" : "part"
-        return "\(from.name) is set. \(n) more \(what)\(fit.count == 1 ? "" : "s") can use it."
+        return "\(from.name) \(from.lines.allSatisfy { !$0.chords.isEmpty } ? "is set" : "has chords"). \(n) more \(what)\(fit.count == 1 ? "" : "s") can use it."
     }
 
     static func spelled(_ n: Int) -> String {
         let f = NumberFormatter()
         f.numberStyle = .spellOut
         f.locale = Locale(identifier: "en_US")
-        return (f.string(from: NSNumber(value: n)) ?? "\(n)").capitalized(with: f.locale)
+        let word = f.string(from: NSNumber(value: n)) ?? "\(n)"
+        return word.prefix(1).uppercased() + word.dropFirst()
     }
 
     static func allVerses(_ names: [String]) -> Bool { names.allSatisfy { $0.lowercased().hasPrefix("verse") } }

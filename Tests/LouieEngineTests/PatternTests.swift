@@ -292,4 +292,23 @@ final class PatternTests: XCTestCase {
         XCTAssertNil(r.data["songs"]?[0]?["pattern"])
         XCTAssertNil(keepJustHere("G\nOver the hill", line: 1, pattern: nil))
     }
+
+    func testAChordNeverLandsInsideAnEmoji() {
+        let moved = moveChord("[G]🎸 hill [C]road", line: 0, nth: 1, to: 0)
+        XCTAssertEqual(moved, "[G]🎸[C] hill road")
+        XCTAssertEqual(songParts(moved)[0].lines[0].text, "🎸 hill road")
+    }
+
+    func testHostileNumbersAreHarmless() throws {
+        let body = "[Verse 1]\n[G]Made up [C]words\n\n[Verse 2]\nOther made up words"
+        let good = try XCTUnwrap(fillRest(body, pattern: nil, from: 0, .lineByLine, to: [1]).pattern)
+        XCTAssertNotNil(good)
+        for n in ["-1", "1e300", "9007199254740991", "-9e15", "0.5", "null", "\"x\"", "[]"] {
+            let bad = try Json.parse("[{\"rows\":[[[\"G\",\(n)]]],\"parts\":[{\"i\":\(n),\"w\":\"x\",\"take\":[\(n)],\"hand\":[\(n)]}]}]")
+            let f = fillRest(body, pattern: bad, from: 0, .lineByLine, to: [1])
+            XCTAssertEqual(songParts(f.body).map { $0.lines.map { $0.text } }, songParts(body).map { $0.lines.map { $0.text } })
+            _ = spreadMove(before: f.body, after: moveChord(f.body, line: 1, nth: 1, to: 5), line: 1, pattern: bad)
+            _ = keepJustHere(f.body, line: 1, pattern: bad)
+        }
+    }
 }

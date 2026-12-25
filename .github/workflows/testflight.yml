@@ -22,14 +22,15 @@ concurrency:
 
 jobs:
   upload:
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 
-      - name: Select the newest Xcode 26
+      - name: Select the newest released Xcode 27
         run: |
-          XC=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          XC=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -viE 'beta|candidate' | grep -E '27(\.[0-9]+)?\.app$' | while read -r a; do [ -L "$a" ] || echo "$a"; done | sort -V | tail -1)
+          [ -n "$XC" ] || { echo "::error::Xcode 27 is unavailable"; exit 1; }
           sudo xcode-select -s "$XC"
           xcodebuild -version
 

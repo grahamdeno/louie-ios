@@ -77,21 +77,24 @@ final class SongFinder: ObservableObject {
 
     /// Tries the part that didn't work again. What was found stays.
     func again() {
-        withChords = true
         key = keys.key
-        if chart != nil && version != nil { placeAgain() } else { start() }
+        withChords = key != nil || chart != nil
+        if chart != nil && version != nil { placeAgain(); return }
+        remember()
+        start(keepingChart: true)
     }
 
     /// Works the chords out again at another level. The words, and which recording they are from, stay.
     func change(_ l: ChartLevel) {
         guard l != level, phase == .review else { return }
-        let was = (chart, spots, level, note)
+        key = keys.key
+        guard key != nil else { note = "Louie needs your Anthropic key to work out another level."; return }
+        remember()
         level = l
-        before = was.0.map { Before(chart: $0, spots: was.1, level: was.2, note: was.3) }
-        start()
+        start(keepingChart: false)
     }
 
-    /// Stops looking. A level that was already worked out comes back.
+    /// Stops looking. Anything found before this look comes back.
     func stop() {
         guard before != nil else { clear(); return }
         task?.cancel()
@@ -106,25 +109,32 @@ final class SongFinder: ObservableObject {
         awake(false)
         (phase, words, chords, placing) = (.idle, .waiting, .waiting, .waiting)
         (chart, versions, picked, note, query) = (nil, [], nil, nil, "")
-        (spots, before, made) = ([:], nil, nil)
+        (spots, before, made, key) = ([:], nil, nil, nil)
         trouble = false
         withChords = true
     }
 
-    /// The level that was on the page before another was asked for.
-    private struct Before { let chart: SongChart; let spots: [String: Placed]; let level: ChartLevel; let note: String? }
-    private var before: Before?
+    /// What was on the page before Louie looked again, so nothing found is lost.
+    private struct Found { let chart: SongChart?; let versions: [LyricsVersion]; let picked: String?; let spots: [String: Placed]; let level: ChartLevel; let note: String?; let trouble: Bool; let withChords: Bool }
+    private var before: Found?
+
+    private func remember() {
+        before = phase == .review ? Found(chart: chart, versions: versions, picked: picked, spots: spots, level: level, note: note, trouble: trouble, withChords: withChords) : nil
+    }
 
     private func goBack(_ why: LookupProblem?) {
         guard let b = before else { return }
         let asked = level
-        (chart, spots, level, before) = (b.chart, b.spots, b.level, nil)
-        chords = .done
+        (chart, versions, picked, spots, level) = (b.chart, b.versions, b.picked, b.spots, b.level)
+        (note, trouble, withChords, before) = (b.note, b.trouble, b.withChords, nil)
+        words = versions.isEmpty ? .none : .done
+        chords = chart == nil ? .none : .done
         placing = chordsPlaced ? .done : .none
-        note = why.map { "Louie couldn't get the \u{201C}\(asked.name)\u{201D} chords, so this is still \u{201C}\(b.level.name)\u{201D}. \($0.localizedDescription)" } ?? b.note
-        trouble = false
+        if chart != nil && version != nil && !chordsPlaced { (note, trouble) = (Self.guess, true) }
+        if let why { note = "Louie couldn't get the \u{201C}\(asked.name)\u{201D} chords, so this is still \u{201C}\(level.name)\u{201D}. \(why.localizedDescription)" + (note.map { " \($0)" } ?? "") }
         phase = .review
     }
+    private static let guess = "The chords are spread over the words as a best guess."
 
     /// While Louie looks, the phone doesn't lock itself, and a short trip to another app doesn't stop him.
     private func awake(_ on: Bool) {
@@ -139,15 +149,15 @@ final class SongFinder: ObservableObject {
         extra = .invalid
     }
 
-    private func start() {
+    private func start(keepingChart: Bool = false) {
         task?.cancel()
         phase = .working
         note = nil
         trouble = false
-        chart = nil
+        if !keepingChart { chart = nil }
         spots = [:]
         words = !versions.isEmpty ? .done : source == nil ? .none : .working
-        chords = withChords ? .working : .none
+        chords = chart != nil ? .done : withChords ? .working : .none
         placing = withChords ? .waiting : .none
         awake(true)
         task = Task { [weak self] in
@@ -156,29 +166,29 @@ final class SongFinder: ObservableObject {
         }
     }
 
-    private enum Found { case some([LyricsVersion]), failed }
+    private enum Library { case some([LyricsVersion]), failed }
 
-    private func look(_ title: String, _ artist: String, _ album: String, _ seconds: Double) async -> Found {
+    private func look(_ title: String, _ artist: String, _ album: String, _ seconds: Double) async -> Library {
         guard let source else { return .some([]) }
         do { return .some(try await source.find(title: title, artist: artist, album: album, seconds: seconds)) } catch { return .failed }
     }
 
     private func run() async {
         let q = query, had = !versions.isEmpty
-        async let early = had ? Found.some([]) : look(q, "", "", 0)
+        async let early = had ? Library.some([]) : look(q, "", "", 0)
         var problem: LookupProblem?
-        var c: SongChart?
-        if withChords, let key {
+        var c = chart
+        if c == nil, withChords, let key {
             do { c = try await ChordFinder(web: web, key: key).chart(title: q, artist: "", level: level, player: player) } catch let e as LookupProblem { problem = e } catch { problem = .unclear }
             if Task.isCancelled { return }
-            if c == nil && before != nil { goBack(problem); return }
+            if c == nil && before?.chart != nil { goBack(problem); return }
             chart = c
             chords = c == nil ? .none : .done
         }
         var found = await early
         if Task.isCancelled { return }
         if !had {
-            func best(_ f: Found) -> [LyricsVersion] {
+            func best(_ f: Library) -> [LyricsVersion] {
                 guard case .some(let all) = f else { return [] }
                 guard let c else { return pickVersions(all, title: q) }
                 let whole = pickVersions(all, title: c.title, artist: c.artist, seconds: c.seconds)
@@ -219,10 +229,14 @@ final class SongFinder: ObservableObject {
 
     /// Puts the chords over the picked words where the chord sites have them. Until then, and when they don't say, they are spread as a guess.
     private func place() async {
-        guard let c = chart, let v = version, let key else { return }
+        guard let c = chart, let v = version else { return }
         note = nil
         trouble = false
         if spots[v.id] != nil { placing = .done; return }
+        guard let key else {
+            (note, trouble, placing) = (Self.guess + " Louie needs your Anthropic key to put each one over its word.", true, .none)
+            return
+        }
         placing = .working
         var p: Placed?
         var problem: LookupProblem?
@@ -231,7 +245,7 @@ final class SongFinder: ObservableObject {
         spots[v.id] = p
         placing = p == nil ? .none : .done
         trouble = p == nil
-        if p == nil { note = "The chords are spread over the words as a best guess. " + (problem?.localizedDescription ?? "Hold and slide any chord to move it once the song is added.") }
+        if p == nil { note = Self.guess + " " + (problem?.localizedDescription ?? "Hold and slide any chord to move it once the song is added.") }
     }
 
     // MARK: Choosing the words
@@ -245,6 +259,7 @@ final class SongFinder: ObservableObject {
     private func placeAgain() {
         task?.cancel()
         guard chart != nil else { return }
+        key = keys.key
         awake(true)
         task = Task { [weak self] in
             await self?.place()

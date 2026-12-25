@@ -121,8 +121,10 @@ struct GetSongView: View {
                     chordLine(c)
                 }
                 if let n = finder.note { Text(n).font(.sub).foregroundStyle(Color.ink2).accessibilityIdentifier("lookup-note") }
-                if finder.trouble && finder.hasKey && finder.placing != .working { Button("Try again") { finder.again() }.buttonStyle(QuietButton()) }
-                if finder.chart == nil { keyLink }
+                if (finder.trouble || finder.chart == nil) && finder.hasKey && finder.placing != .working {
+                    Button(finder.trouble ? "Try again" : "Look for the chords") { finder.again() }.buttonStyle(QuietButton())
+                }
+                if finder.chart == nil || !finder.hasKey { keyLink }
                 if finder.placing == .working {
                     HStack(spacing: 10) { ProgressView(); Text("Putting each chord over its word").font(.sub).foregroundStyle(Color.ink2) }
                 }
@@ -170,7 +172,7 @@ struct GetSongView: View {
         } label: {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Words from this recording").font(.sub).foregroundStyle(Color.ink2)
+                    Text(finder.chart == nil ? "Words from this recording" : "Words from this recording. Another costs a little more").font(.sub).foregroundStyle(Color.ink2).multilineTextAlignment(.leading)
                     Text(name(now)).font(.row).foregroundStyle(Color.ink).multilineTextAlignment(.leading)
                 }
                 Spacer()
@@ -215,7 +217,7 @@ struct GetSongView: View {
                 Section {
                     PasteButton(payloadType: String.self) { t in Task { @MainActor in pasted = t.first ?? "" } }.frame(minHeight: 44)
                     TextEditor(text: $pasted).font(.louie(.text, 16)).frame(minHeight: 260).accessibilityLabel("Words").accessibilityIdentifier("own-words")
-                } header: { Text("The words") } footer: { Text("Leave a blank line between verses. A name such as [Chorus] on its own line helps Louie more.") }
+                } header: { Text("The words") } footer: { Text("Leave a blank line between verses. A name such as [Chorus] on its own line helps Louie more." + (finder.chart == nil ? "" : " Putting the chords over them costs a little more on your key.")) }
             }
             .scrollContentBackground(.hidden).background(Color.base)
             .navigationTitle(finder.title).navigationBarTitleDisplayMode(.inline)

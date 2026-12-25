@@ -86,13 +86,14 @@ final class LookupTests: XCTestCase {
 
     /// Answers as FakeWeb does, until it is told to fail.
     private final class Switch: Web, @unchecked Sendable {
-        var good = FakeWeb(), fail = false, slow = false
+        var good = FakeWeb(), fail = false, slow = 0.0, noLibrary = false
         private let lock = NSLock()
         private var n = 0
         var asked: Int { lock.withLock { n } }
         func send(_ r: URLRequest) async throws -> (Data, HTTPURLResponse) {
             if r.url?.host == "api.anthropic.com" { lock.withLock { n += 1 }; if fail { throw LookupProblem.busy } }
-            if slow { try await Task.sleep(for: .seconds(30)) }
+            if r.url?.host == "lrclib.net" && noLibrary { throw LookupProblem.offline }
+            if slow > 0 { try await Task.sleep(for: .seconds(slow)) }
             return try await good.send(r)
         }
     }
@@ -124,7 +125,7 @@ final class LookupTests: XCTestCase {
         try await settle(f)
         XCTAssertEqual(f.level, .rec)
         XCTAssertEqual(f.picked, "2")
-        w.slow = true
+        w.slow = 30
         f.change(.mine)
         XCTAssertEqual(f.phase, .working)
         f.stop()
@@ -149,12 +150,76 @@ final class LookupTests: XCTestCase {
         XCTAssertFalse(f.trouble)
     }
 
+    func testAChartIsNotBoughtTwiceWhenOnlyTheWordsWereMissing() async throws {
+        let w = Switch()
+        w.good.mode = ""
+        w.noLibrary = true
+        let f = SongFinder(web: w, keys: keys, source: LRCLIB(web: w))
+        f.get("down in the valley", level: .easy, songs: [])
+        try await settle(f)
+        XCTAssertTrue(f.trouble)
+        XCTAssertNotNil(f.chart)
+        XCTAssertEqual(w.asked, 1)
+        f.again() // still no library: the chords stay
+        try await settle(f)
+        XCTAssertEqual(f.phase, .review)
+        XCTAssertNotNil(f.chart)
+        XCTAssertEqual(w.asked, 1)
+        w.noLibrary = false
+        f.again()
+        try await settle(f)
+        XCTAssertTrue(f.chordsPlaced)
+        XCTAssertEqual(w.asked, 2, "one chart and one placing")
+    }
+
+    func testStoppingASecondLookKeepsPastedWords() async throws {
+        let w = Switch()
+        w.good.mode = ""
+        (w.fail, w.noLibrary) = (true, true)
+        let f = SongFinder(web: w, keys: keys, source: LRCLIB(web: w))
+        f.get("down in the valley", level: .easy, songs: [])
+        try await settle(f)
+        guard case .failed = f.phase else { return XCTFail("\(f.phase)") }
+        f.use(own: "la la\nlo lo")
+        XCTAssertEqual(f.phase, .review)
+        XCTAssertNotNil(f.note)
+        w.fail = false
+        w.slow = 30
+        f.again()
+        f.stop()
+        XCTAssertEqual(f.phase, .review)
+        XCTAssertEqual(f.sheet, "la la\nlo lo")
+    }
+
+    func testWithoutItsKeyAFoundSongStaysAndAGuessIsNamed() async throws {
+        let (f, w) = try await ready()
+        let sheet = f.sheet, n = w.asked
+        f.forgetKey()
+        f.change(.rec)
+        XCTAssertEqual(f.phase, .review)
+        XCTAssertEqual(f.level, .easy)
+        XCTAssertEqual(f.sheet, sheet)
+        f.pick("2")
+        try await settle(f)
+        XCTAssertFalse(f.chordsPlaced)
+        XCTAssertTrue(f.note?.contains("best guess") == true)
+        XCTAssertEqual(w.asked, n, "nothing was sent")
+        XCTAssertTrue(keys.save(key))
+        w.slow = 0.2
+        f.again()
+        f.change(.rec)
+        f.stop()
+        XCTAssertTrue(f.note?.contains("best guess") == true, "a guess is still named after stopping")
+        XCTAssertTrue(f.trouble)
+        XCTAssertNotEqual(f.placing, .working)
+    }
+
     func testLettingGoStopsTheLookup() async throws {
         let (f, w) = try await ready()
-        w.slow = true
+        w.slow = 0.3
         f.get("another", level: .easy, songs: [])
         f.clear()
-        try await Task.sleep(for: .milliseconds(300))
+        try await Task.sleep(for: .seconds(1.2)) // longer than the whole lookup would have taken
         XCTAssertEqual(f.phase, .idle)
         XCTAssertNil(f.chart)
         XCTAssertFalse(UIApplication.shared.isIdleTimerDisabled)

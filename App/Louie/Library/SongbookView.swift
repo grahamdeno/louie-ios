@@ -116,7 +116,7 @@ struct SongbookView: View {
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: SongLink.self) { SongPage(link: $0) }
             .navigationDestination(for: SetLink.self) { SetPage(id: $0.id) }
-            .sheet(isPresented: $getting) { GetSongView(finder: finder) { id in words = ""; path.append(SongLink(id: id)) } }
+            .sheet(isPresented: $getting, onDismiss: { switch finder.phase { case .failed, .needsKey: finder.clear(); default: break } }) { GetSongView(finder: finder) { id in words = ""; path.append(SongLink(id: id)) } }
             .confirmationDialog("Let go of \u{201C}\(finder.title)\u{201D}?", isPresented: Binding(get: { instead != nil }, set: { if !$0 { instead = nil } }), titleVisibility: .visible, presenting: instead) { next in
                 Button("Get \u{201C}\(next)\u{201D} instead", role: .destructive) { look(next) }
                 Button("Look at \u{201C}\(finder.title)\u{201D}") { getting = true }
@@ -287,11 +287,12 @@ struct SongbookView: View {
 
     /// The song Louie is getting, or has ready, while its page is closed.
     @ViewBuilder private var foundBar: some View {
-        if !getting && (finder.phase == .working || finder.phase == .review) {
+        let missed = if case .failed = finder.phase { true } else { false }
+        if !getting && (finder.phase == .working || finder.phase == .review || missed) {
             Button { typing = false; getting = true } label: {
                 HStack(spacing: 12) {
-                    if finder.phase == .working { ProgressView() } else { Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.tealText) }
-                    Text(finder.phase == .working ? "Getting \(finder.title)" : "\(finder.title) is ready").font(.row).foregroundStyle(Color.ink).lineLimit(2).multilineTextAlignment(.leading)
+                    if finder.phase == .working { ProgressView() } else { Image(systemName: missed ? "exclamationmark.circle" : "checkmark.circle.fill").foregroundStyle(missed ? Color.ink2 : Color.tealText) }
+                    Text(finder.phase == .working ? "Getting \(finder.title)" : missed ? "Louie couldn't get \(finder.title)" : "\(finder.title) is ready").font(.row).foregroundStyle(Color.ink).lineLimit(2).multilineTextAlignment(.leading)
                     Spacer(minLength: 4)
                     Image(systemName: "chevron.up").foregroundStyle(Color.ink2)
                 }

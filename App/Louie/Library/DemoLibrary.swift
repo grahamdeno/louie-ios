@@ -16,6 +16,10 @@ enum Demo {
     "sets":[{"id":"porch","name":"Porch night","songIds":["grace","river","susanna"],"created":"2026-12-01T00:00:00.000Z"}],
     "settings":{"countIn":false},"sizes":2,"tourProgress":{"stage":3}}
     """#
+    /// A song with made-up words and chords on its first verse only, for filling the rest.
+    static let verses = #"""
+    {"id":"boats","title":"Paper Boats","artist":"Harbour Band","key":"G","bpm":92,"duration":60,"format":"chords","size":0.6,"body":"[Verse 1]\nG                     C\nPaper boats along the gutter\nD                   G\nEvery one without a name\nC              D        G\nSailing off to find the river\n\n[Verse 2]\nPaper planes above the rooftops\nEvery one without a crew\nSailing down to find a window\n\n[Chorus]\nOh, rain\nCome and carry me\n\n[Verse 3]\nPaper stars along the ceiling\nEvery one a little torn\nSailing on to find the morning\nAnd the boats come home"}
+    """#
     static let cutShort = String(backup.prefix(900))
     static let notABackup = #"{"hello":"world"}"#
 

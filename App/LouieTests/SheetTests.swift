@@ -132,9 +132,9 @@ final class SheetTests: XCTestCase {
     func testALevelSlideGoesToTheWordBeside() {
         // the first word has a chord above it, so its place is taller; a second row wraps above and below
         let words = [0: CGRect(x: 0, y: 0, width: 200, height: 40), 1: CGRect(x: 0, y: 48, width: 60, height: 84), 2: CGRect(x: 70, y: 92, width: 60, height: 40), 3: CGRect(x: 0, y: 140, width: 60, height: 40)]
-        XCTAssertEqual(MoveChordsView.nearest(in: words, to: CGPoint(x: 100, y: 53)), 2)
-        XCTAssertEqual(MoveChordsView.nearest(in: words, to: CGPoint(x: 30, y: 165)), 3)
-        XCTAssertNil(MoveChordsView.nearest(in: [:], to: .zero))
+        XCTAssertEqual(ChordPart.nearest(in: words, to: CGPoint(x: 100, y: 53)), 2)
+        XCTAssertEqual(ChordPart.nearest(in: words, to: CGPoint(x: 30, y: 165)), 3)
+        XCTAssertNil(ChordPart.nearest(in: [:], to: .zero))
     }
 
     func testOnlyTheChordToHoldIsLit() throws {
@@ -148,10 +148,10 @@ final class SheetTests: XCTestCase {
     }
 
     func testAChordIsShownOverTheWordItBelongsTo() {
-        let l = MoveChordsView.lines("G   C      D\nOver the hill")
+        let l = ChordPart.read("G   C      D\nOver the hill").flatMap { $0.lines }
         XCTAssertEqual(l.count, 1)
         XCTAssertEqual(l[0].words.map { $0.chords.map { $0.name } }, [["G"], ["C"], ["D"]])
-        let moved = MoveChordsView.lines("[C]Up and [Am]over", named: { $0 + "!" })
+        let moved = ChordPart.read("[C]Up and [Am]over", named: { $0 + "!" }).flatMap { $0.lines }
         XCTAssertEqual(moved[0].words.map { $0.chords.map { $0.name } }, [["C!"], [], ["Am!"]])
     }
 

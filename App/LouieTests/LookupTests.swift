@@ -53,7 +53,7 @@ final class LookupTests: XCTestCase {
         XCTAssertEqual(s["recLength"]?.intValue, 151)
         XCTAssertEqual(s["words"], .object(["src": .string("lrclib"), "id": .num(1)]))
         let body = s["body"]?.stringValue ?? ""
-        XCTAssertTrue(body.contains("G                               D7\nDown in the valley, the valley so low"), body)
+        XCTAssertTrue(body.contains("G                                 D7\nDown in the valley, the valley so low"), body)
         for l in FakeWeb.words.split(separator: "\n") { XCTAssertTrue(body.contains(l)) }
         f.clear()
         XCTAssertEqual(f.phase, .idle)

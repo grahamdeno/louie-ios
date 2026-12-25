@@ -202,11 +202,11 @@ struct GetSongView: View {
             }
             .buttonStyle(FilledButton())
             HStack {
-                Button("Not this one") { finder.clear(); dismiss() }
+                Button { finder.clear(); dismiss() } label: { Text("Not this one").frame(minHeight: 44).contentShape(Rectangle()) }
                 Spacer()
-                Button(finder.version == nil ? "Paste the words" : "Use my own words") { pasted = finder.version.map { $0.words } ?? ""; pasting = true }
+                Button { pasted = finder.version.map { $0.words } ?? ""; pasting = true } label: { Text(finder.version == nil ? "Paste the words" : "Use my own words").frame(minHeight: 44).contentShape(Rectangle()) }
             }
-            .font(.louie(.semibold, 15, .subheadline)).frame(minHeight: 44)
+            .font(.louie(.semibold, 15, .subheadline))
         }
         .padding(.horizontal, 20).padding(.top, 12).background(Color.base.shadow(.drop(color: .black.opacity(0.12), radius: 8, y: -2)))
     }
@@ -312,7 +312,7 @@ struct KeyForm: View {
         Form {
             Section {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Louie finds chords with your key").font(.sheetTitle).foregroundStyle(Color.ink)
+                    Text("Louie finds chords with your key").font(.sheetTitle).foregroundStyle(Color.ink).fixedSize(horizontal: false, vertical: true)
                     Text("Chords are found by Claude, which reads chord sites for you. It runs on your own Anthropic account.").font(.sub).foregroundStyle(Color.ink2)
                 }
                 .padding(.vertical, 6)

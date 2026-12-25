@@ -4,11 +4,12 @@ import LouieEngine
 @main
 struct LouieApp: App {
     @StateObject private var store = LouieApp.openStore()
+    @StateObject private var finder = SongFinder.forThisLaunch()
     @Environment(\.scenePhase) private var phase
 
     var body: some Scene {
         WindowGroup {
-            Root().environmentObject(store)
+            Root().environmentObject(store).environmentObject(finder)
                 .tint(.tealText)
                 .preferredColorScheme(scheme)
         }

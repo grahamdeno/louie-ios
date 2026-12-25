@@ -68,6 +68,9 @@ struct SongRow: View {
 struct SongbookView: View {
     @Environment(\.dynamicTypeSize) private var type
     @EnvironmentObject private var store: LibraryStore
+    @EnvironmentObject private var finder: SongFinder
+    @State private var getting = false
+    @State private var instead: String?
     @State private var path = NavigationPath()
     @State private var show = Show.all
     @State private var words = ""
@@ -109,10 +112,15 @@ struct SongbookView: View {
             .scrollContentBackground(.hidden)
             .scrollDismissesKeyboard(.immediately)
             .background(Grain())
-            .safeAreaInset(edge: .bottom) { searchBar }
+            .safeAreaInset(edge: .bottom) { VStack(spacing: 8) { foundBar; searchBar } }
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: SongLink.self) { SongPage(link: $0) }
             .navigationDestination(for: SetLink.self) { SetPage(id: $0.id) }
+            .sheet(isPresented: $getting) { GetSongView(finder: finder) { id in words = ""; path.append(SongLink(id: id)) } }
+            .confirmationDialog("Let go of \u{201C}\(finder.title)\u{201D}?", isPresented: Binding(get: { instead != nil }, set: { if !$0 { instead = nil } }), titleVisibility: .visible, presenting: instead) { next in
+                Button("Get \u{201C}\(next)\u{201D} instead", role: .destructive) { look(next) }
+                Button("Look at \u{201C}\(finder.title)\u{201D}") { getting = true }
+            } message: { _ in Text("Louie found it, and it isn't in your songs yet.") }
             .sheet(isPresented: $adding) { AddSongView(start: words) { id in words = ""; path.append(SongLink(id: id)) } }
             .fullScreenCover(isPresented: $tuning) {
                 TunerView(play: leftOff.map { s in (s["title"]?.stringValue ?? "Untitled", { path.append(SongLink(id: s.songId, play: true)) }) })
@@ -186,7 +194,7 @@ struct SongbookView: View {
     private var empty: some View {
         VStack(spacing: 14) {
             Text("Your songs go here").font(.sheetTitle).foregroundStyle(Color.ink)
-            Text("Bring your songs from the Louie web app with a backup file, or paste a song.").font(.sub).foregroundStyle(Color.ink2).multilineTextAlignment(.center)
+            Text("Bring your songs from the Louie web app with a backup file, or type a song's name below to get it.").font(.sub).foregroundStyle(Color.ink2).multilineTextAlignment(.center)
             Button("Import a backup") { importing = true }.buttonStyle(FilledButton())
             Button("Add a song") { adding = true }.buttonStyle(QuietButton())
         }
@@ -244,7 +252,10 @@ struct SongbookView: View {
         if list.isEmpty {
             VStack(spacing: 12) {
                 Text(words.isEmpty ? "Nothing here yet." : "No song matches \u{201C}\(words)\u{201D}.").font(.sub).foregroundStyle(Color.ink2)
-                if !words.isEmpty { Button("Add it") { adding = true }.buttonStyle(FilledButton()) }
+                if !words.isEmpty {
+                    Button("Get the song") { get(words) }.buttonStyle(FilledButton())
+                    Button("Type or paste it") { adding = true }.buttonStyle(QuietButton())
+                }
             }
             .frame(maxWidth: .infinity).padding(.vertical, 30).listRowSeparator(.hidden)
         }
@@ -253,6 +264,40 @@ struct SongbookView: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("song-\(hit.song.songId)")
                 .swipeActions { Button("Delete", role: .destructive) { store.deleteSong(hit.song.songId) } }
+        }
+        if !words.isEmpty && !list.isEmpty {
+            Button { get(words) } label: { Label("Get \u{201C}\(words)\u{201D}", systemImage: "arrow.down.circle").font(.row).foregroundStyle(Color.tealText).frame(maxWidth: .infinity, minHeight: 52, alignment: .leading).contentShape(Rectangle()) }
+                .buttonStyle(.plain).accessibilityIdentifier("get-song")
+        }
+    }
+
+    /// Looks a song up. One that was found and not added yet is never thrown away without asking.
+    private func get(_ text: String) {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty else { return }
+        typing = false
+        if finder.query == t && finder.phase != .idle { getting = true } else if finder.phase == .review || finder.phase == .working { instead = t } else { look(t) }
+    }
+
+    private func look(_ t: String) {
+        finder.get(t, level: store.settings["chartLevel"]?.stringValue.flatMap(ChartLevel.init) ?? .mine, songs: store.songs)
+        getting = true
+    }
+
+    /// The song Louie is getting, or has ready, while its page is closed.
+    @ViewBuilder private var foundBar: some View {
+        if !getting && (finder.phase == .working || finder.phase == .review) {
+            Button { typing = false; getting = true } label: {
+                HStack(spacing: 12) {
+                    if finder.phase == .working { ProgressView() } else { Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.tealText) }
+                    Text(finder.phase == .working ? "Getting \(finder.title)" : "\(finder.title) is ready").font(.row).foregroundStyle(Color.ink).lineLimit(2).multilineTextAlignment(.leading)
+                    Spacer(minLength: 4)
+                    Image(systemName: "chevron.up").foregroundStyle(Color.ink2)
+                }
+                .padding(.horizontal, 16).frame(minHeight: 52).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).modifier(Glass()).padding(.horizontal, 12)
+            .accessibilityElement(children: .combine).accessibilityIdentifier("found-bar")
         }
     }
 
@@ -280,7 +325,7 @@ struct SongbookView: View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass").font(.system(size: 18, weight: .semibold)).foregroundStyle(Color.tealText).accessibilityHidden(true)
             TextField("Search or add a song", text: $words).font(.louie(.medium, 16)).foregroundStyle(Color.ink)
-                .focused($typing).submitLabel(.search).autocorrectionDisabled()
+                .focused($typing).submitLabel(.search).onSubmit { if !words.isEmpty && found.isEmpty { get(words) } }.autocorrectionDisabled()
                 .frame(minHeight: 50)
             if !words.isEmpty {
                 Button { words = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Color.muted).frame(width: 44, height: 44).contentShape(Rectangle()) }
@@ -299,6 +344,7 @@ struct SongbookView: View {
         if let id = Demo.value("LOUIE_SONG"), path.isEmpty, store.song(id) != nil { path.append(SongLink(id: id)) }
         if Demo.flag("-tuner") { tuning = true }
         if Demo.flag("-add") { adding = true }
+        if let q = Demo.value("LOUIE_GET") { look(q.replacingOccurrences(of: "_", with: " ")) }
         #endif
     }
 }

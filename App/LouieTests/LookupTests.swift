@@ -1,0 +1,168 @@
+import XCTest
+import LouieEngine
+@testable import Louie
+
+/// Answers requests from a list of rules, and remembers what was sent.
+private final class Script: Web, @unchecked Sendable {
+    private let lock = NSLock()
+    private var kept: [URLRequest] = []
+    var sent: [URLRequest] { lock.withLock { kept } }
+    let answer: @Sendable (URLRequest, Int) throws -> (Int, String)
+    init(_ a: @escaping @Sendable (URLRequest, Int) throws -> (Int, String)) { answer = a }
+    func send(_ r: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        let n = lock.withLock { kept.append(r); return kept.count }
+        let (code, text) = try answer(r, n)
+        return (Data(text.utf8), HTTPURLResponse(url: r.url!, statusCode: code, httpVersion: nil, headerFields: nil)!)
+    }
+}
+
+private func said(_ text: String, stop: String = "end_turn") -> String {
+    Json.object(["stop_reason": .string(stop), "content": .array([.object(["type": .string("text"), "text": .string(text)])])]).stringify()
+}
+
+@MainActor
+final class LookupTests: XCTestCase {
+    private let keys = KeyBox(service: "louie.unit-test")
+    private let key = "sk-ant-made-up-key-for-tests"
+    private let none = PlayerLevel(plays: [], learning: [], work: [])
+    override func setUp() async throws { XCTAssertTrue(keys.save(key), "the simulator's keychain works") }
+    override func tearDown() async throws { keys.remove() }
+
+    private func finder(_ mode: String) -> SongFinder {
+        var w = FakeWeb()
+        w.mode = mode
+        return SongFinder(web: w, keys: keys, source: LRCLIB(web: w))
+    }
+    private func settle(_ f: SongFinder) async throws {
+        for _ in 0..<200 { try await Task.sleep(for: .milliseconds(50)); if f.phase != .working && f.placing != .working { return } }
+        XCTFail("it never finished")
+    }
+
+    func testASongComesBackWithEachChordOverItsWord() async throws {
+        let f = finder("")
+        f.get("down in the valley", level: .easy, songs: [])
+        XCTAssertEqual(f.phase, .working)
+        try await settle(f)
+        XCTAssertEqual(f.phase, .review)
+        XCTAssertNil(f.note)
+        XCTAssertEqual(f.version?.album, "Porch Songs", "the studio recording comes before the live one")
+        let s = f.song(id: "x", settings: .object([:]))
+        XCTAssertEqual(s["title"]?.stringValue, "Down in the Valley")
+        XCTAssertEqual(s["spots"]?.stringValue, "placed")
+        XCTAssertEqual(s["bpm"]?.intValue, 92)
+        XCTAssertEqual(s["recLength"]?.intValue, 151)
+        XCTAssertEqual(s["words"], .object(["src": .string("lrclib"), "id": .num(1)]))
+        let body = s["body"]?.stringValue ?? ""
+        XCTAssertTrue(body.contains("G                               D7\nDown in the valley, the valley so low"), body)
+        for l in FakeWeb.words.split(separator: "\n") { XCTAssertTrue(body.contains(l)) }
+        f.clear()
+        XCTAssertEqual(f.phase, .idle)
+    }
+
+    func testWithoutChordsTheWordsAreStillThere() async throws {
+        let f = finder("nochords")
+        f.get("down in the valley", level: .mine, songs: [])
+        try await settle(f)
+        XCTAssertEqual(f.phase, .review)
+        XCTAssertEqual(f.sheet, FakeWeb.words)
+        XCTAssertNotNil(f.note)
+        XCTAssertNil(f.song(id: "x", settings: .object([:]))["ai"])
+    }
+
+    func testWithoutWordsTheChordsAreThereAndPastedWordsGoIn() async throws {
+        let f = finder("nowords")
+        f.get("down in the valley", level: .mine, songs: [])
+        try await settle(f)
+        XCTAssertEqual(f.phase, .review)
+        XCTAssertEqual(f.song(id: "x", settings: .object([:]))["wordsMissing"], .bool(true))
+        f.use(own: FakeWeb.words)
+        try await settle(f)
+        XCTAssertTrue(f.chordsPlaced)
+        let s = f.song(id: "x", settings: .object([:]))
+        XCTAssertNil(s["words"], "pasted words name no library")
+        XCTAssertNil(s["wordsMissing"])
+        XCTAssertTrue(s["body"]?.stringValue?.contains("the valley so low") == true)
+    }
+
+    func testOfflineSaysSo() async throws {
+        let f = finder("offline")
+        f.get("down in the valley", level: .mine, songs: [])
+        try await settle(f)
+        XCTAssertEqual(f.phase, .failed(LookupProblem.offline.localizedDescription))
+    }
+
+    func testWithoutAKeyNothingIsSent() async throws {
+        keys.remove()
+        let web = Script { _, _ in (200, "[]") }
+        let f = SongFinder(web: web, keys: keys, source: LRCLIB(web: web))
+        f.get("a song", level: .mine, songs: [])
+        XCTAssertEqual(f.phase, .needsKey)
+        XCTAssertTrue(web.sent.isEmpty)
+        let bad = await f.useKey(in: "hello")
+        XCTAssertNotNil(bad)
+        XCTAssertTrue(web.sent.isEmpty)
+    }
+
+    func testTheKeyGoesOnlyToAnthropicAndNeverIntoABackup() async throws {
+        let web = Script { r, _ in
+            if r.url?.host == "lrclib.net" { return (200, "[]") }
+            return (200, said(String(decoding: r.httpBody ?? Data(), as: UTF8.self).contains("You place") ? FakeWeb.placed : FakeWeb.chart))
+        }
+        let f = SongFinder(web: web, keys: keys, source: LRCLIB(web: web, pause: { _ in }))
+        f.get("down in the valley", level: .mine, songs: [])
+        try await settle(f)
+        XCTAssertFalse(web.sent.isEmpty)
+        for r in web.sent {
+            XCTAssertEqual(r.url?.scheme, "https")
+            XCTAssertEqual(r.value(forHTTPHeaderField: "x-api-key") != nil, r.url?.host == "api.anthropic.com", r.url?.absoluteString ?? "")
+            XCTAssertFalse(r.url?.absoluteString.contains("sk-ant") == true)
+            XCTAssertFalse(String(decoding: r.httpBody ?? Data(), as: UTF8.self).contains("sk-ant"))
+        }
+        let folder = URL.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let store = LibraryStore(folder: folder)
+        store.add(f.song(id: "x", settings: store.settings))
+        XCTAssertFalse(store.backupText().contains("sk-ant"))
+    }
+
+    func testAKeyIsFoundInWhatWasPasted() {
+        XCTAssertEqual(KeyBox.find(in: " \(key) for Louie\n"), key)
+        XCTAssertEqual(KeyBox.find(in: "KEY=\"\(key)\""), key)
+        for t in ["", "sk-ant-", "hello", "sk-ant-short"] { XCTAssertNil(KeyBox.find(in: t), t) }
+    }
+
+    func testAPausedSearchCarriesOn() async throws {
+        let web = Script { _, n in (200, n == 1 ? said("Looking. ", stop: "pause_turn") : said(FakeWeb.chart)) }
+        let c = try await ChordFinder(web: web, key: key).chart(title: "x", artist: "", level: .easy, player: none)
+        XCTAssertEqual(c.title, "Down in the Valley")
+        XCTAssertEqual(c.capo, 2)
+        let second = try Json.parse(String(decoding: web.sent[1].httpBody ?? Data(), as: UTF8.self))
+        XCTAssertEqual(second["messages"]?.arrayValue?.count, 2)
+    }
+
+    func testEachProblemIsNamed() async throws {
+        func error(_ m: String) -> String { #"{"error":{"message":"\#(m)"}}"# }
+        let cases: [(Int, String, LookupProblem)] = [(401, "", .badKey), (403, "", .notAllowed), (429, "", .limit), (529, "", .busy), (404, "", .failed(404)), (400, error("Your credit balance is too low"), .noCredit),
+                                                     (400, error("Web search is not enabled"), .searchOff), (200, "<html>", .unclear), (200, said("Sorry"), .unclear), (200, said("{\"found\":false}"), .notFound), (200, said("", stop: "refusal"), .refused)]
+        for (code, text, want) in cases {
+            do {
+                _ = try await ChordFinder(web: Script { _, _ in (code, text) }, key: key).chart(title: "x", artist: "", level: .rec, player: none)
+                XCTFail("\(want)")
+            } catch { XCTAssertEqual(error as? LookupProblem, want) }
+        }
+    }
+
+    func testTheLibraryIsAskedMoreLooselyUntilItHasTheSong() async throws {
+        let one = #"[{"id":5,"trackName":"Lantern","artistName":"Harbour Band","albumName":"Pier","duration":180,"plainLyrics":"la la"}]"#
+        let web = Script { r, n in n == 1 ? (429, "") : r.url!.absoluteString.contains("Remastered") ? (200, "[]") : (200, one) }
+        let found = try await LRCLIB(web: web, pause: { _ in }).find(title: "Lantern (Remastered 2011)", artist: "Harbour Band & Friends", album: "", seconds: 180)
+        XCTAssertEqual(found.first?.id, "5")
+        XCTAssertEqual(web.sent.count, 4)
+        do { _ = try await LRCLIB(web: Script { _, _ in (500, "") }, pause: { _ in }).find(title: "x", artist: "", album: "", seconds: 0); XCTFail("a broken library isn't an empty one") } catch {}
+    }
+
+    func testPreviewPutsChordsOverWords() {
+        func p(_ body: String) -> [SheetPreview.Piece] { for case .lyric(_, _, _, let t, let c) in chordModel(body) { return SheetPreview.pieces(t, c) }; return [] }
+        XCTAssertEqual(p("G C   D   Em    A\n      one two"), [.init(chord: "G", word: ""), .init(chord: "C", word: ""), .init(chord: "D", word: "one"), .init(chord: "Em", word: "two"), .init(chord: "A", word: "")])
+        XCTAssertEqual(p("[G]one two").map { $0.word }, ["one", "two"])
+    }
+}

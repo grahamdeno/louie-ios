@@ -37,8 +37,9 @@ Follows Graham's playbook (grahamdeno/playbook, version 1.5.0).
 | 2026-12-24 | Louie appears only to celebrate, for now | The song page comes first |
 | 2026-12-24 | No large chord above the words, though the art board had one | It took room from the words. The chord to hold is marked over its line instead |
 | 2026-12-24 | The list of fonts leaves the Me screen | The font license asks for its text inside the app, not on a screen |
+| 2026-12-24 | Get the song looks lyrics up on LRCLIB in TestFlight builds, behind one replaceable source, with pasting your own beside it | Graham is the only user now. The source is settled before any App Store submission |
 
-**Open:** where lyrics come from (before build 2). Which Louie goes to the App Store (before stage 5).
+**Open:** which lyrics source the App Store version uses (before stage 5). Which Louie goes to the App Store (before stage 5).
 
 ## Items
 

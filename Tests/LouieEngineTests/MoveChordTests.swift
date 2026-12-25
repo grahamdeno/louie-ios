@@ -10,6 +10,13 @@ final class MoveChordTests: XCTestCase {
         for c in cases { XCTAssertEqual(moveChord(c.body, line: c.line, nth: c.nth, to: c.to), c.out, "\(c.body) line \(c.line) chord \(c.nth) to \(c.to)") }
     }
 
+    func testAMovedChordIsFollowedPastTheOnesItPushes() throws {
+        let m = try XCTUnwrap(movedChord("Am7 Dm7 G\nOh my darling", line: 1, nth: 2, to: 3))
+        XCTAssertEqual(m.body, "Am7 G Dm7\nOh my darling")
+        XCTAssertEqual(m.nth, 1)
+        XCTAssertNil(movedChord("G\nOh my", line: 1, nth: 0, to: 0))
+    }
+
     func testTheWordsNeverChange() {
         let body = "G        D\nOver the hill\n[C]and [G]back"
         for (line, nth) in [(1, 0), (1, 1), (2, 0), (2, 1)] {
@@ -26,7 +33,7 @@ final class ShownChordTests: XCTestCase {
         let s = SongSheet(try Json.parse(#"{"body":"G   D\nOver the hill","key":"G","transpose":2,"easier":{"on":true,"capo":0,"subs":{"A":"A7"}}}"#))
         XCTAssertEqual(s.chords, ["A7", "E"])
         XCTAssertEqual(["G", "D"].map(s.shown), ["A7", "E"])
-        XCTAssertEqual(["(G)", "C-G"].map(s.shown), ["(A7)", "D-A7"])
+        XCTAssertEqual(["(G)", "C-G", "C7-5"].map(s.shown), ["(A7)", "D-A7", "D7-5"])
         let plain = SongSheet(try Json.parse(#"{"body":"(G) C-G\nOver the hill","key":"G","transpose":2}"#))
         XCTAssertEqual(["(G)", "C-G"].map(plain.shown), ["(A)", "D-A"])
         XCTAssertEqual(plain.chords, ["A", "D"])

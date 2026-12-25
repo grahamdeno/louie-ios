@@ -98,6 +98,23 @@ final class SheetTests: XCTestCase {
         XCTAssertEqual(v.contentOffset.y, 200, accuracy: 0.5)
     }
 
+    /// Verse 1 of this song ends on the chord verse 2 starts with. The mark still moves on to the line being sung.
+    func testTheLineBeingSungIsMarkedAndHoldsTheLitChord() throws {
+        let v = try sheet("grace")
+        v.setPlaying(true)
+        var f = PlaceFinder()
+        var seen: [Int] = []
+        for y in stride(from: 0, through: CGFloat(try XCTUnwrap(v.page.endScroll)), by: 2) {
+            v.contentOffset.y = y
+            v.paint(try XCTUnwrap(f.place(v.page, scrollY: Double(y))))
+            let now = try XCTUnwrap(v.lastPainted)
+            if seen.last != now.row { seen.append(now.row) }
+            XCTAssertEqual(now.row, now.chordRow)
+            XCTAssertEqual(v.rows[now.row].litChords, 1)
+        }
+        XCTAssertEqual(seen, v.page.rows.indices.filter { v.page.rows[$0].played })
+    }
+
     func testOnlyTheChordToHoldIsLit() throws {
         let v = try sheet("lantern")
         v.setPlaying(true)

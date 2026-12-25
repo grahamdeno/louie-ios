@@ -181,11 +181,9 @@ struct MoveChordsView: View {
     /// Where a chord really lands, and its number on the line then. Chords can't share a place, so a crowded line may
     /// push it along. Nil when it can't move there.
     private func landing(_ l: Line, _ nth: Int, _ to: Int) -> (word: Int, nth: Int)? {
-        let next = moveChord(text, line: l.id, nth: nth, to: l.words[to].pos)
-        guard next != text, let after = Self.lines(next).first(where: { $0.id == l.id }) else { return nil }
-        let others = Set(l.words.flatMap { $0.chords }.filter { $0.id != nth }.map { $0.pos })
-        for w in after.words { if let c = w.chords.first(where: { !others.contains($0.pos) }) { return (min(w.id, l.words.count - 1), c.id) } }
-        return nil
+        guard let next = movedChord(text, line: l.id, nth: nth, to: l.words[to].pos), next.body != text,
+              let w = Self.lines(next.body).first(where: { $0.id == l.id })?.words.first(where: { $0.chords.contains { $0.id == next.nth } }) else { return nil }
+        return (min(w.id, l.words.count - 1), next.nth)
     }
 
     private func move(_ line: Int, _ nth: Int, _ w: Word) {

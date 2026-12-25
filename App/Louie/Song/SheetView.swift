@@ -26,7 +26,7 @@ private final class SegmentView: UIView {
         label.font = font
         label.textColor = Ink.accentText
         label.adjustsFontSizeToFitWidth = true
-        label.minimumScaleFactor = 0.5
+        label.minimumScaleFactor = 0.4
         addSubview(sweep)
         for _ in 1..<max(1, beats) { let t = UIView(); t.backgroundColor = Ink.tick; ticks.append(t); addSubview(t) }
         addSubview(lip)
@@ -225,7 +225,8 @@ final class SheetView: UIScrollView {
     private(set) var page = PageLayout(screen: 0, sheetTop: 0, rows: [], chords: [])
     /// Where the song was paused: the page as it rests, and as it was while playing.
     private var paused: (rest: CGFloat, playing: CGFloat)?
-    private var lastPainted: (row: Int, playing: Bool)?
+    /// The line being sung and the line whose bar holds the chord, as last drawn.
+    private(set) var lastPainted: (row: Int, chordRow: Int)?
     /// Room under the sheet: the bar's height, and more while a song plays.
     var barHeight: CGFloat = 120 { didSet { if barHeight != oldValue { setNeedsLayout() } } }
     private(set) var playing = false
@@ -320,12 +321,15 @@ final class SheetView: UIScrollView {
     /// The song ended, so there is no place to come back to.
     func forgetPause() { paused = nil }
 
+    /// Play would carry on from a pause: the player hasn't scrolled away from it.
+    var carriesOn: Bool { paused.map { abs(contentOffset.y - $0.rest) < 24 } ?? false }
+
     /// `place` is where the song stopped, when that isn't where the page is now.
     func setPlaying(_ on: Bool, at place: CGFloat? = nil) {
         playing = on
         lastPainted = nil
+        let y = place ?? contentOffset.y // before the page changes its length
         sizeContent()
-        let y = place ?? contentOffset.y
         var to = max(0, y)
         if !on {
             // the end of a song plays further up the page than the page rests
@@ -333,7 +337,7 @@ final class SheetView: UIScrollView {
             paused = (to, y)
             rest(nil)
         } else {
-            if let p = paused, abs(y - p.rest) < 24 { to = p.playing }
+            if carriesOn, let p = paused { to = p.playing }
             paused = nil
         }
         if to != contentOffset.y { contentOffset.y = to }
@@ -369,35 +373,46 @@ final class SheetView: UIScrollView {
     }
 
     /// Playing: the line being played is full size, the next a little smaller, and the rest fade with distance.
+    /// The engine keeps to the line where a chord began. Here the line being sung is marked, even when it carries on with the same chord.
     func paint(_ p: SongPlace) {
-        guard rows.indices.contains(p.row) else { return }
-        let after = rows.indices.filter { $0 > p.row && rows[$0].played }
+        guard rows.indices.contains(p.row), page.rows.count == rows.count else { return }
+        let now = page.screen * readAt - page.sheetTop + Double(contentOffset.y)
+        let sung = max(p.row, page.rows.lastIndex { $0.played && $0.y <= now } ?? p.row)
+        let chord = page.chords.isEmpty ? nil : page.chords.lastIndex { $0.at <= now } ?? 0
+        // a line without chords of its own is played on the chord before it, so that chord stays lit where it is
+        let chordRow = chord.map { page.chords[$0].row } ?? sung
+        let after = rows.indices.filter { $0 > sung && rows[$0].played }
         let next = after.first
-        if lastPainted?.row != p.row || lastPainted?.playing != true {
+        if lastPainted?.row != sung || lastPainted?.chordRow != chordRow {
             for (i, r) in rows.enumerated() where r.played {
-                scale(r, i == p.row ? 1 : i == next ? 25.0 / 28 : 22.0 / 28)
-                r.show(bar: i == p.row || i == next)
-                r.color(i == p.row ? Ink.text : Ink.lyricNext)
-                if i != p.row { r.paint(chord: nil, share: 0, playing: true) }
+                scale(r, i == sung ? 1 : i == next ? 25.0 / 28 : 22.0 / 28)
+                r.show(bar: i == sung || i == next || i == chordRow)
+                r.color(i == sung ? Ink.text : Ink.lyricNext)
+                if i != chordRow { r.paint(chord: nil, share: 0, playing: true) }
             }
-            mark(rows[p.row], 1)
-            lastPainted = (p.row, true)
+            mark(rows[sung], 1)
+            lastPainted = (sung, chordRow)
         }
-        rows[p.row].paint(chord: p.chord, share: CGFloat(p.chordShare), playing: true)
-        fade(now: p.row, full: after.dropFirst().first ?? next ?? p.row)
+        if let c = chord, rows.indices.contains(chordRow) {
+            let from = page.chords[c].at
+            let to = c + 1 < page.chords.count ? page.chords[c + 1].at : from + 48
+            rows[chordRow].paint(chord: c, share: CGFloat(max(0, min(1, (now - from) / max(1, to - from)))), playing: true)
+        }
+        fade(now: sung, full: after.dropFirst().first ?? next ?? sung, lit: chordRow)
     }
 
-    private func fade(now: Int, full: Int) {
+    private func fade(now: Int, full: Int, lit: Int) {
         let y0 = contentOffset.y
         let top = rows[now].center.y - y0
         let fullTop = rows[full].center.y - y0
         let screen = bounds.height
         let roof = min(top - 1, max(40, top * 0.25))
-        for r in rows {
+        for (i, r) in rows.enumerated() {
             let y = r.center.y - y0
             if y > screen + 40 || y < -400 { continue }
             var o: CGFloat = 1
             if y < top - 1, r.played { o = max(0, min(1, (y - roof) / max(1, top - roof))) * 0.85 } else if y > fullTop + 1, r.played { o = max(0.12, 1 - (y - fullTop) / max(80, screen - fullTop)) }
+            if i == lit { o = max(o, 0.7) }
             if r.alpha != o { r.alpha = o }
         }
     }

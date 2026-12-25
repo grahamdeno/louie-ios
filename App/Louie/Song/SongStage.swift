@@ -106,7 +106,7 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
     func play() {
         guard !playing, !sheet.rows.isEmpty else { return }
         sheet.layoutIfNeeded()
-        playedThrough = false
+        if !sheet.carriesOn { playedThrough = false }
         let from = picked // the page may move under it
         sheet.setPlaying(true)
         let m = mover ?? PageMover(page: sheet.page, pace: pace)

@@ -55,6 +55,10 @@ public struct SongSheet {
         guard !isTab else { return chord }
         let label = xposeToken(chord, move, flats)
         guard !subs.isEmpty else { return label }
+        guard dashChords(label) != nil else {
+            if case .chords(let c) = swapChords(.chords([label]), subs), let easy = c.first { return easy }
+            return label
+        }
         // chords joined by dashes are made easier one by one, as the sheet does
         var out = ""
         var part = ""

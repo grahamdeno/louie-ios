@@ -48,6 +48,7 @@ final class LouieUITests: XCTestCase {
         for _ in 0..<12 where first.frame.minY > from - 50 { Thread.sleep(forTimeInterval: 0.5) }
         XCTAssertLessThan(first.frame.minY, from - 40, "the page moves")
         Thread.sleep(forTimeInterval: 1)
+        for _ in 0..<10 where app.buttons["play"].exists { Thread.sleep(forTimeInterval: 0.5) }
         XCTAssertFalse(app.buttons["play"].exists, "the controls step aside")
         let sung = first.frame.minY
         middle.tap()

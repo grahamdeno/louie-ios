@@ -223,6 +223,8 @@ final class SheetView: UIScrollView {
     private var lift: CGFloat = 0
     var shift: CGFloat { playing && readShare > readAt ? lift : 0 }
     private(set) var page = PageLayout(screen: 0, sheetTop: 0, rows: [], chords: [])
+    /// Where the song was paused: the page as it rests, and as it was while playing.
+    private var paused: (rest: CGFloat, playing: CGFloat)?
     private var lastPainted: (row: Int, playing: Bool)?
     /// Where the reading line sits, as a share of the screen's height.
     var readShare = readAt
@@ -272,6 +274,7 @@ final class SheetView: UIScrollView {
             return r
         }
         laidWidth = 0
+        paused = nil
         lastPainted = nil
         setNeedsLayout()
     }
@@ -300,6 +303,7 @@ final class SheetView: UIScrollView {
             places.append(PageLayout.Row(y: Double(y), height: Double(height), played: r.played, section: name))
             y += height + (name != nil ? 6 : r.played ? 26 : 8)
         }
+        if h + y != natural { paused = nil }
         natural = h + y
         lift = max(0, bounds.height * readShare - h - CGFloat(places.first { $0.played }?.y ?? 0))
         sheetTop = h + shift
@@ -322,20 +326,30 @@ final class SheetView: UIScrollView {
         page.limit = Double(max(0, size.height - bounds.height))
     }
 
-    func setPlaying(_ on: Bool) {
+    /// The song ended, so there is no place to come back to.
+    func forgetPause() { paused = nil }
+
+    /// `place` is where the song stopped, when that isn't where the page is now.
+    func setPlaying(_ on: Bool, at place: CGFloat? = nil) {
         let was = shift
         playing = on
         lastPainted = nil
         let by = shift - was
-        // scrolled down, the words stay where they are; at the top they slide to the reading line
-        let y = contentOffset.y
-        let to = by > 0 ? (y > 24 ? y + by : y) : max(0, y + by)
+        let y = place ?? contentOffset.y
+        var to = max(0, y + by)
+        if !on {
+            to = min(to, restingLimit)
+            paused = (to, y)
+        } else {
+            if let p = paused, abs(y - p.rest) < 24 { to = p.playing } else if by > 0, firstLine - y > 60 { to = 0 } // the first line can still be seen, so the song starts with it
+            paused = nil
+        }
         func change() {
             sheetTop = headHeight + shift
             page.sheetTop = Double(sheetTop)
             placeRows()
             sizeContent()
-            if to != y { contentOffset.y = to }
+            if to != contentOffset.y { contentOffset.y = to }
             head?.alpha = on && readShare > readAt ? 0 : 1
             if !on { rest(nil) }
         }
@@ -343,6 +357,9 @@ final class SheetView: UIScrollView {
             UIView.animate(withDuration: 0.35, delay: 0, options: [.curveEaseInOut, .allowUserInteraction], animations: change)
         }
     }
+
+    /// The first sung line's place on the page when nothing plays.
+    private var firstLine: CGFloat { headHeight + (zip(rows, rowY).first { $0.0.played }?.1 ?? 0) }
 
     private func placeRows() {
         for (r, y) in zip(rows, rowY) { r.center = CGPoint(x: margin, y: sheetTop + y) }

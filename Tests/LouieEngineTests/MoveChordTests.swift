@@ -33,5 +33,9 @@ final class ShownChordTests: XCTestCase {
         let s = SongSheet(try Json.parse(#"{"body":"G   D\nOver the hill","key":"G","transpose":2,"easier":{"on":true,"capo":0,"subs":{"A":"A7"}}}"#))
         XCTAssertEqual(s.chords, ["A7", "E"])
         XCTAssertEqual(["G", "D"].map(s.shown), ["A7", "E"])
+        XCTAssertEqual(["(G)", "C-G"].map(s.shown), ["(A7)", "D-A7"])
+        let plain = SongSheet(try Json.parse(#"{"body":"(G) C-G\nOver the hill","key":"G","transpose":2}"#))
+        XCTAssertEqual(["(G)", "C-G"].map(plain.shown), ["(A)", "D-A"])
+        XCTAssertEqual(plain.chords, ["A", "D"])
     }
 }

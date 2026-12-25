@@ -77,6 +77,35 @@ final class SheetTests: XCTestCase {
         XCTAssertEqual(v.rows[0].center.y, head, accuracy: 1, "and the words go back under the song's name")
     }
 
+    func testPlayCarriesOnFromAPause() throws {
+        let v = try sheet("lantern", readShare: 0.56, head: 330)
+        let first = try XCTUnwrap(v.rows.first { $0.played })
+        v.setPlaying(true)
+        XCTAssertGreaterThan(v.shift, 40)
+        for place in [60, 400] as [CGFloat] {
+            v.contentOffset.y = place
+            v.setPlaying(false)
+            XCTAssertEqual(v.contentOffset.y, max(0, place - (852 * 0.56 - 330 - (first.center.y - 330))), accuracy: 1)
+            v.setPlaying(true)
+            XCTAssertEqual(v.contentOffset.y, place, accuracy: 0.5, "it carries on from the same words")
+        }
+        v.contentOffset.y = 300
+        v.setPlaying(false, at: 200) // the app went away, and the song stopped a little earlier
+        v.setPlaying(true)
+        XCTAssertEqual(v.contentOffset.y, 200, accuracy: 0.5)
+    }
+
+    func testASmallScrollStillStartsWithTheFirstLine() throws {
+        let v = try sheet("lantern", readShare: 0.56, head: 330)
+        v.contentOffset.y = 60
+        v.setPlaying(true)
+        XCTAssertEqual(v.contentOffset.y, 0)
+        v.setPlaying(false)
+        v.contentOffset.y = 500 // further on, the song starts from the words the player chose
+        v.setPlaying(true)
+        XCTAssertGreaterThan(v.contentOffset.y, 500)
+    }
+
     func testAChordIsShownOverTheWordItBelongsTo() {
         let l = MoveChordsView.lines("G   C      D\nOver the hill")
         XCTAssertEqual(l.count, 1)

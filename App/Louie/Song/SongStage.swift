@@ -137,12 +137,10 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
     func stop(at y: Double? = nil) {
         guard playing else { return }
         mover?.stop()
-        let shift = sheet.shift
-        ended()
-        if let y = y { sheet.setContentOffset(CGPoint(x: 0, y: min(max(0, CGFloat(y) - shift), sheet.restingLimit)), animated: false) }
+        ended(at: y)
     }
 
-    private func ended() {
+    private func ended(at y: Double? = nil) {
         beats.stop()
         link?.invalidate()
         link = nil
@@ -151,8 +149,7 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
         quiet = false
         counting = nil
         UIApplication.shared.isIdleTimerDisabled = false
-        sheet.setPlaying(false)
-        if sheet.contentOffset.y > sheet.restingLimit { sheet.setContentOffset(CGPoint(x: 0, y: sheet.restingLimit), animated: !calm) }
+        sheet.setPlaying(false, at: y.map { CGFloat($0) })
     }
 
     /// The app went away: pause where the page was just before.
@@ -193,6 +190,7 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
             case .finished:
                 let through = playedThrough
                 ended()
+                sheet.forgetPause()
                 finished = through
                 return
             case .seek, .marks: break // recordings come with build 2

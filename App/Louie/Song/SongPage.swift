@@ -182,7 +182,7 @@ struct SongPage: View {
         return HStack(spacing: 0) {
             Button { tools = true } label: { knob("gauge.with.dots.needle.67percent", clockText(p.length)) }
                 .accessibilityLabel("Song length").accessibilityValue(clockText(p.length))
-            Button { stage.toggle(); tap(.medium) } label: {
+            Button { starting?.cancel(); stage.toggle(); tap(.medium) } label: {
                 Image(systemName: stage.playing ? "pause.fill" : "play.fill").font(.system(size: 24, weight: .bold))
                     .foregroundStyle(Color.onTeal).offset(x: stage.playing ? 0 : 2)
                     .frame(width: 66, height: 66).background(Color.teal, in: Circle())

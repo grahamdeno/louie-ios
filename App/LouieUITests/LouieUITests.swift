@@ -42,19 +42,27 @@ final class LouieUITests: XCTestCase {
         app.buttons["song-lantern"].tap()
         let first = app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'I walked along'")).firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 5))
-        let from = first.frame.minY
         app.buttons["play"].tap()
         XCTAssertEqual(app.buttons["play"].label, "Pause")
-        Thread.sleep(forTimeInterval: 4)
+        Thread.sleep(forTimeInterval: 1) // the words slide to the reading line
+        let from = first.frame.minY
+        for _ in 0..<12 where first.frame.minY > from - 50 { Thread.sleep(forTimeInterval: 0.5) }
         XCTAssertLessThan(first.frame.minY, from - 40, "the page moves")
+        Thread.sleep(forTimeInterval: 1)
         XCTAssertFalse(app.buttons["play"].exists, "the controls step aside")
         XCTAssertTrue(app.descendants(matching: .any)["chord-now"].firstMatch.label.hasPrefix("Now "), "the chord to hold is on top")
+        let sung = first.frame.minY
         middle.tap()
         XCTAssertTrue(app.buttons["play"].waitForExistence(timeout: 3))
         XCTAssertEqual(app.buttons["play"].label, "Play")
         let at = first.frame.minY
         Thread.sleep(forTimeInterval: 1.5)
         XCTAssertEqual(first.frame.minY, at, accuracy: 2, "and stays when it stops")
+        app.buttons["play"].tap()
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertLessThan(first.frame.minY, sung + 15, "and carries on from there")
+        middle.tap()
+        XCTAssertTrue(app.buttons["play"].waitForExistence(timeout: 3))
         app.buttons["back"].tap()
         XCTAssertTrue(app.buttons["song-lantern"].waitForExistence(timeout: 5))
     }

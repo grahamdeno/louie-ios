@@ -140,7 +140,11 @@ final class TunerModel: ObservableObject {
     func set(a4 a: Double) { a4 = a; q.async { self.ear.a4 = a; self.show([]) } }
     func again() { q.async { self.ear.again(); self.show([]) } }
 
+    private var closed = false
+    /// Once only: a song started from here keeps the screen on after this page has gone.
     func close() {
+        guard !closed else { return }
+        closed = true
         fake?.invalidate()
         mic.stop()
         toneEngine?.stop()

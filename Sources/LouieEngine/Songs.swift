@@ -53,9 +53,15 @@ public struct SongSheet {
     /// A chord of the song's own text, as the sheet shows it: moved to the key, and made easier when that is on.
     public func shown(_ chord: String) -> String {
         guard !isTab else { return chord }
-        let label = transposeChord(chord, move, flats)
-        if case .chords(let c) = swapChords(.chords([label]), subs), let first = c.first { return first }
-        return label
+        let label = xposeToken(chord, move, flats)
+        guard !subs.isEmpty else { return label }
+        // chords joined by dashes are made easier one by one, as the sheet does
+        var out = ""
+        var part = ""
+        func add() { if case .chords(let c) = swapChords(.chords([part]), subs), let easy = c.first { out += easy } else { out += part }; part = "" }
+        for c in label { if c == "-" || c == "\u{2013}" { add(); out.append(c) } else { part.append(c) } }
+        add()
+        return out
     }
 
     /// The chords the sheet uses, each once, in order.

@@ -57,7 +57,7 @@ final class TunerModel: ObservableObject {
         do {
             try mic.start { [weak self] x, rate, _ in self?.q.async { self?.take(x, rate) } }
             state = .listening
-            UIApplication.shared.isIdleTimerDisabled = true
+            Awake.keep("tuner", true)
         } catch { state = .off("The microphone isn't available right now. Tap Listen again.") }
     }
 
@@ -148,7 +148,7 @@ final class TunerModel: ObservableObject {
         fake?.invalidate()
         mic.stop()
         toneEngine?.stop()
-        UIApplication.shared.isIdleTimerDisabled = false
+        Awake.keep("tuner", false)
     }
 
     /// The app went away: let the microphone go.

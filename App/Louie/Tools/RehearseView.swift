@@ -132,7 +132,7 @@ final class Metronome: ObservableObject {
         on = true
         player.volume = v
         player.start(at: CACurrentMediaTime() + 0.05, beatsInBar: beats, countIn: false, sound: s, seconds: 60 / Double(bpm))
-        UIApplication.shared.isIdleTimerDisabled = true
+        Awake.keep("metronome", true)
     }
     func again(_ s: BeatSound, _ v: Double) { if on { start(s, v) } }
     func setBeats(_ n: Int, _ s: BeatSound, _ v: Double) { beats = n; again(s, v) }
@@ -141,6 +141,6 @@ final class Metronome: ObservableObject {
         on = false
         lit = nil
         player.stop()
-        UIApplication.shared.isIdleTimerDisabled = false
+        Awake.keep("metronome", false)
     }
 }

@@ -1,7 +1,7 @@
 import Foundation
 import LouieEngine
 
-// The player's library on this phone. Nothing here leaves the phone.
+// The player's library on this phone. Nothing in this file leaves the phone.
 //
 //   library.json        the library, any backup fields Louie doesn't know, and when it was saved
 //   library-copy.json   the library as it was the last time the app opened it safely

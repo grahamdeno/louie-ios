@@ -203,6 +203,8 @@ final class LookupTests: XCTestCase {
         try await settle(f)
         XCTAssertFalse(f.chordsPlaced)
         XCTAssertTrue(f.note?.contains("best guess") == true)
+        f.change(.rec)
+        XCTAssertTrue(f.note?.contains("best guess") == true, "still named beside the message about the key")
         XCTAssertEqual(w.asked, n, "nothing was sent")
         XCTAssertTrue(keys.save(key))
         w.slow = 0.2
@@ -212,6 +214,32 @@ final class LookupTests: XCTestCase {
         XCTAssertTrue(f.note?.contains("best guess") == true, "a guess is still named after stopping")
         XCTAssertTrue(f.trouble)
         XCTAssertNotEqual(f.placing, .working)
+    }
+
+    func testStoppingWhileChordsArePlacedKeepsTheChart() async throws {
+        let (f, w) = try await ready()
+        w.slow = 0.3
+        f.change(.rec)
+        for _ in 0..<300 where f.placing != .working { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(f.phase, .working)
+        f.stop()
+        XCTAssertEqual(f.phase, .review)
+        XCTAssertEqual(f.level, .rec, "the chords that were paid for stay")
+        XCTAssertNotNil(f.chart)
+        XCTAssertFalse(f.chordsPlaced)
+        XCTAssertTrue(f.note?.contains("best guess") == true)
+        XCTAssertTrue(f.trouble, "placing can be tried again")
+    }
+
+    func testOnlyTheLastFailureIsNamed() async throws {
+        let (f, w) = try await ready()
+        w.fail = true
+        f.change(.rec)
+        try await settle(f)
+        f.change(.mine)
+        try await settle(f)
+        XCTAssertFalse(f.note?.contains("As recorded") == true)
+        XCTAssertTrue(f.note?.contains("My level") == true)
     }
 
     func testLettingGoStopsTheLookup() async throws {

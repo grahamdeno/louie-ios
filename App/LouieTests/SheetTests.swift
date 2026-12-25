@@ -7,13 +7,12 @@ private final class Head: UIView { override func sizeThatFits(_ s: CGSize) -> CG
 
 @MainActor
 final class SheetTests: XCTestCase {
-    private func sheet(_ id: String, width: CGFloat = 393, size: CGFloat = 1, readShare: Double = readAt, head: CGFloat = 390) throws -> SheetView {
+    private func sheet(_ id: String, width: CGFloat = 393, size: CGFloat = 1, head: CGFloat = 390) throws -> SheetView {
         let b = try CheckedBackup.read(Data(Demo.backup.utf8))
         let song = try XCTUnwrap(b.result.data["songs"]?.arrayValue?.first { $0.songId == id })
         let v = SheetView(frame: CGRect(x: 0, y: 0, width: width, height: 852))
         let h = Head()
         h.tall = head
-        v.readShare = readShare
         v.set(head: h) // as on the phone, the song starts below its title and chords
         v.set(blocks: SongSheet(song).blocks, beats: 4, size: size)
         v.layoutIfNeeded()
@@ -50,11 +49,11 @@ final class SheetTests: XCTestCase {
 
     /// A whole song on the phone's own layout: every line is lit once, in order, and the page can reach the end.
     func testASongRunsThroughEveryLineInOrder() throws {
-        for (id, size, share, head) in [("lantern", 1, readAt, 390), ("lantern", 1, 0.56, 330), ("susanna", 0.5, 0.56, 300)] as [(String, CGFloat, Double, CGFloat)] { try run(id, size, share, head) }
+        for (id, size, head) in [("lantern", 1, 390), ("susanna", 0.5, 330)] as [(String, CGFloat, CGFloat)] { try run(id, size, head) }
     }
 
-    private func run(_ id: String, _ size: CGFloat, _ share: Double, _ head: CGFloat) throws {
-        let v = try sheet(id, size: size, readShare: share, head: head)
+    private func run(_ id: String, _ size: CGFloat, _ head: CGFloat) throws {
+        let v = try sheet(id, size: size, head: head)
         v.setPlaying(true)
         let m = PageMover(page: v.page, pace: SongPace(length: 30))
         var f = PlaceFinder()
@@ -78,32 +77,35 @@ final class SheetTests: XCTestCase {
     }
 
     func testPlayCarriesOnFromAPause() throws {
-        let v = try sheet("lantern", readShare: 0.56, head: 330)
-        let first = try XCTUnwrap(v.rows.first { $0.played })
-        v.setPlaying(true)
-        XCTAssertGreaterThan(v.shift, 40)
-        for place in [60, 400] as [CGFloat] {
+        let v = try sheet("lantern")
+        let end = CGFloat(try XCTUnwrap(v.page.endScroll))
+        XCTAssertGreaterThan(end, v.restingLimit, "the last line plays further up than the page rests")
+        for place in [60, end] {
+            v.setPlaying(true)
             v.contentOffset.y = place
             v.setPlaying(false)
-            XCTAssertEqual(v.contentOffset.y, max(0, place - (852 * 0.56 - 330 - (first.center.y - 330))), accuracy: 1)
+            XCTAssertEqual(v.contentOffset.y, min(place, v.restingLimit), accuracy: 0.5)
             v.setPlaying(true)
             XCTAssertEqual(v.contentOffset.y, place, accuracy: 0.5, "it carries on from the same words")
+            v.setPlaying(false)
+            v.contentOffset.y = 0 // the player went back to the start
         }
+        v.setPlaying(true)
+        XCTAssertEqual(v.contentOffset.y, 0)
         v.contentOffset.y = 300
         v.setPlaying(false, at: 200) // the app went away, and the song stopped a little earlier
         v.setPlaying(true)
         XCTAssertEqual(v.contentOffset.y, 200, accuracy: 0.5)
     }
 
-    func testASmallScrollStillStartsWithTheFirstLine() throws {
-        let v = try sheet("lantern", readShare: 0.56, head: 330)
-        v.contentOffset.y = 60
+    func testOnlyTheChordToHoldIsLit() throws {
+        let v = try sheet("lantern")
         v.setPlaying(true)
-        XCTAssertEqual(v.contentOffset.y, 0)
+        var f = PlaceFinder()
+        v.paint(try XCTUnwrap(f.place(v.page, scrollY: 200)))
+        XCTAssertEqual(v.rows.map { $0.litChords }.reduce(0, +), 1)
         v.setPlaying(false)
-        v.contentOffset.y = 500 // further on, the song starts from the words the player chose
-        v.setPlaying(true)
-        XCTAssertGreaterThan(v.contentOffset.y, 500)
+        XCTAssertEqual(v.rows.map { $0.litChords }.reduce(0, +), 0)
     }
 
     func testAChordIsShownOverTheWordItBelongsTo() {

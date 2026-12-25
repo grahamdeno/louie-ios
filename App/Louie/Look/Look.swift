@@ -170,4 +170,11 @@ func clockText(_ seconds: Double) -> String {
     return String(format: "%d:%02d", s / 60, s % 60)
 }
 
+extension Color {
+    /// What comes next, always beside a word or a ring, never by color alone.
+    static let soon = Color(Ink.pair(0xFFD23F, 0x8A5200))
+    /// The amber of a stage light.
+    static let stage = Color(red: 1, green: 0.74, blue: 0.36)
+}
+
 func count(_ n: Int, _ one: String) -> String { "\(n) \(one)\(n == 1 ? "" : "s")" }

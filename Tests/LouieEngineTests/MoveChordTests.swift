@@ -19,13 +19,6 @@ final class MoveChordTests: XCTestCase {
             }
         }
     }
-
-    func testAPageCanSetItsReadingLineLower() {
-        var p = PageLayout(screen: 800, sheetTop: 0, rows: [], chords: [])
-        XCTAssertEqual(p.line, 320)
-        p.readShare = 0.56
-        XCTAssertEqual(p.line, 448, accuracy: 0.001)
-    }
 }
 
 final class ShownChordTests: XCTestCase {

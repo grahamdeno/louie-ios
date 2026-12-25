@@ -25,7 +25,7 @@ struct SongPage: View {
         let song = store.song(id) ?? .null
         ZStack(alignment: .bottom) {
             SheetHost(stage: stage).ignoresSafeArea()
-            if stage.playing && stage.hasHero { hero.transition(.opacity) } else if let n = stage.counting { counter(n) }
+            if let n = stage.counting { counter(n) }
             plate(song)
                 .padding(.horizontal, 12).padding(.bottom, 6)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { h in stage.sheet.barHeight = h + 30 }
@@ -35,7 +35,7 @@ struct SongPage: View {
                         .ignoresSafeArea(edges: .bottom).frame(height: 84).allowsHitTesting(false)
                 }
                 .opacity(stage.quiet ? 0 : 1).allowsHitTesting(!stage.quiet).accessibilityHidden(stage.quiet)
-            if stage.quiet { SongProgress(model: stage.hero).transition(.opacity) }
+            if stage.quiet { SongProgress(model: stage.progress).transition(.opacity) }
             if let n = stage.sizing { sizeLabel(n) }
             if stage.finished { celebration(song).transition(.opacity).zIndex(1) }
         }
@@ -72,7 +72,7 @@ struct SongPage: View {
     }
 
     private func open() {
-        let first = stage.hero.now.isEmpty && !opened
+        let first = !opened
         opened = true
         draw()
         // from the Songbook's Play: let the page arrive, then begin
@@ -142,24 +142,6 @@ struct SongPage: View {
         Text("\(n)%").font(.louie(.title, 30, .title)).monospacedDigit().foregroundStyle(Color.ink)
             .padding(.horizontal, 24).padding(.vertical, 14).modifier(Glass())
             .frame(maxWidth: .infinity, maxHeight: .infinity).allowsHitTesting(false)
-    }
-
-    private var topInset: CGFloat { (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.windows.first?.safeAreaInsets.top ?? 47 }
-
-    /// The large chord. It takes less room when the song's lines are tall, so the line being sung is never covered.
-    private var hero: some View {
-        let height = stage.sheet.bounds.height
-        let small = height * 0.56 - (topInset + 216) < stage.sheet.tallest + 26
-        let bottom = topInset + (small ? 104 : 190)
-        stage.sheet.roof = bottom + 6
-        return VStack(spacing: 0) {
-            ChordHero(model: stage.hero, counting: stage.counting, small: small)
-                .frame(height: bottom - topInset).padding(.top, topInset)
-                .background(Color.base)
-            LinearGradient(colors: [Color.base, Color.base.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 26)
-            Spacer(minLength: 0)
-        }
-        .ignoresSafeArea().allowsHitTesting(false)
     }
 
     /// The next song of the set, or else the song being learned that has waited longest.
@@ -296,12 +278,12 @@ private struct BackSwipe: UIViewControllerRepresentable {
 
 /// How far through the song it is, while the controls are out of the way.
 private struct SongProgress: View {
-    @ObservedObject var model: HeroModel
+    @ObservedObject var model: SongProgressModel
     var body: some View {
         GeometryReader { g in
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.mesh)
-                Capsule().fill(Color.tealText).frame(width: max(4, g.size.width * min(1, max(0, model.songShare))))
+                Capsule().fill(Color.tealText).frame(width: max(4, g.size.width * min(1, max(0, model.share))))
             }
         }
         .frame(height: 4).padding(.horizontal, 24).padding(.bottom, 10)

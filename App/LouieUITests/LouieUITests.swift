@@ -44,13 +44,11 @@ final class LouieUITests: XCTestCase {
         XCTAssertTrue(first.waitForExistence(timeout: 5))
         app.buttons["play"].tap()
         XCTAssertEqual(app.buttons["play"].label, "Pause")
-        Thread.sleep(forTimeInterval: 1) // the words slide to the reading line
         let from = first.frame.minY
         for _ in 0..<12 where first.frame.minY > from - 50 { Thread.sleep(forTimeInterval: 0.5) }
         XCTAssertLessThan(first.frame.minY, from - 40, "the page moves")
         Thread.sleep(forTimeInterval: 1)
         XCTAssertFalse(app.buttons["play"].exists, "the controls step aside")
-        XCTAssertTrue(app.descendants(matching: .any)["chord-now"].firstMatch.label.hasPrefix("Now "), "the chord to hold is on top")
         let sung = first.frame.minY
         middle.tap()
         XCTAssertTrue(app.buttons["play"].waitForExistence(timeout: 3))
@@ -83,7 +81,8 @@ final class LouieUITests: XCTestCase {
         XCTAssertTrue(card.waitForExistence(timeout: 5))
         XCTAssertTrue(card.label.contains("Oh! Susanna"), card.label)
         card.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["chord-now"].firstMatch.waitForExistence(timeout: 8), "it starts playing")
+        let pause = app.buttons.matching(NSPredicate(format: "identifier == 'play' AND label == 'Pause'")).firstMatch
+        XCTAssertTrue(pause.waitForExistence(timeout: 8), "it starts playing")
     }
 
     func testAChordIsHeldAndSlidToAnotherWord() {
@@ -112,7 +111,7 @@ final class LouieUITests: XCTestCase {
         XCTAssertTrue(app.buttons["tools"].waitForExistence(timeout: 5))
         app.pinch(withScale: 0.6, velocity: -1)
         app.buttons["tools"].tap()
-        let size = app.descendants(matching: .any)["Text size"].firstMatch
+        let size = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'Text size' AND value CONTAINS '%'")).firstMatch
         XCTAssertTrue(size.waitForExistence(timeout: 5))
         let percent = Int((size.value as? String ?? "").replacingOccurrences(of: "%", with: "")) ?? 999
         XCTAssertLessThan(percent, 100)

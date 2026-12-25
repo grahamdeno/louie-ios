@@ -283,10 +283,10 @@ struct SongbookView: View {
                 .focused($typing).submitLabel(.search).autocorrectionDisabled()
                 .frame(minHeight: 50)
             if !words.isEmpty {
-                Button { words = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Color.muted).frame(width: 44, height: 44) }
+                Button { words = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Color.muted).frame(width: 44, height: 44).contentShape(Rectangle()) }
                     .accessibilityLabel("Clear search")
             }
-            Button { adding = true } label: { Image(systemName: "plus").font(.system(size: 19, weight: .bold)).foregroundStyle(Color.tealText).frame(width: 44, height: 44) }
+            Button { adding = true } label: { Image(systemName: "plus").font(.system(size: 19, weight: .bold)).foregroundStyle(Color.tealText).frame(width: 44, height: 44).contentShape(Rectangle()) }
                 .accessibilityLabel("Add a song")
         }
         .padding(.leading, 16).padding(.trailing, 6)

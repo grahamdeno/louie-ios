@@ -1,6 +1,16 @@
 import SwiftUI
 import LouieEngine
 
+/// How far through the song it is. Kept apart from the page, since it changes many times a second.
+@MainActor
+final class SongProgressModel: ObservableObject {
+    @Published private(set) var share = 0.0
+    func show(_ s: Double) {
+        let t = (s * 500).rounded() / 500
+        if t != share { share = t }
+    }
+}
+
 /// Runs a song: the page, the count-in and the beat. The rules are the engine's; this gives them the screen's clock.
 @MainActor
 final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
@@ -15,9 +25,7 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
     /// Nobody has touched the screen for a while, so the controls step aside.
     @Published private(set) var quiet = false
     @Published private(set) var scrolled = false
-    /// The chord being played is shown large above the words.
-    @Published private(set) var hasHero = false
-    let hero = HeroModel()
+    let progress = SongProgressModel()
     private var touched = 0.0
     /// While two fingers change the size of the words: the size, as a percentage.
     @Published private(set) var sizing: Int?
@@ -64,9 +72,6 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
         stop()
         picked = nil
         playedThrough = false
-        hasHero = song.blocks.contains { if case .tab = $0 { return false }; return isPlayedRow($0) } && !chordsOnSheet(song.blocks).isEmpty
-        sheet.readShare = hasHero ? 0.56 : readAt
-        sheet.roof = 40
         self.size = Double(size)
         sheet.set(blocks: song.blocks, beats: beatsInBar, size: size)
         if let p = pinchedAt { // the words under the fingers stay under the fingers
@@ -205,7 +210,7 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
     }
 
     private func paint() {
-        if let p = finder.place(sheet.page, scrollY: Double(sheet.contentOffset.y)) { sheet.paint(p); hero.show(p, sheet.chords) }
+        if let p = finder.place(sheet.page, scrollY: Double(sheet.contentOffset.y)) { sheet.paint(p); progress.show(p.songShare) }
     }
 
     /// Scrolling on moves past a picked line; a nudge keeps it.

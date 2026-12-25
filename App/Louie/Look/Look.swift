@@ -92,6 +92,19 @@ struct Plate: ViewModifier {
     }
 }
 
+/// Controls that float over the page: Liquid Glass where the phone has it.
+struct Glass: ViewModifier {
+    var corner: CGFloat = 26
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: corner, style: .continuous)
+        if #available(iOS 26.0, *) {
+            content.glassEffect(.regular.tint(Color.card.opacity(0.55)), in: shape)
+        } else {
+            content.background(.ultraThinMaterial, in: shape).background(Color.card.opacity(0.85), in: shape).overlay(shape.strokeBorder(Color.hairline, lineWidth: 1))
+        }
+    }
+}
+
 struct FilledButton: ButtonStyle {
     @Environment(\.isEnabled) private var on
     func makeBody(configuration: Configuration) -> some View {

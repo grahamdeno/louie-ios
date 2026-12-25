@@ -5,8 +5,8 @@ Follows Graham's playbook (grahamdeno/playbook, version 1.5.0).
 ## Where things stand (December 24, 2026)
 
 - Item 1, the engine, is merged (PR 2).
-- Build 1 is written on the `build-1` branch: import, Songbook, song page, metronome, tuner, guitar recorder, click-delay test. Next: review, a merge go, then a test build go.
-- The app ID, the App Store Connect record and the upload keys exist. Nothing has been uploaded.
+- Build 1 is merged (PR 3) and in internal TestFlight as 1.0 (1001).
+- Item 4, the large-chord design, is being built on `build-2-design` with Xcode 27. Next: tests, pictures, review, a merge go, then a test build go.
 
 ## Product specifics
 
@@ -19,7 +19,7 @@ Follows Graham's playbook (grahamdeno/playbook, version 1.5.0).
 
 1. The engine, held to `answers/`.
 2. Build 1: import, Songbook, song page, metronome, tuner, guitar recorder, click-delay test.
-3. Build 2: Get the song and Apple Music.
+3. Build 2: the large-chord design (item 4). Then Get the song, Apple Music and Tap along.
 4. Build 3: lessons and the game. Waits if build 2 misses 85% on two-chord checks.
 5. App Store, a separate go or no-go.
 
@@ -31,8 +31,12 @@ Follows Graham's playbook (grahamdeno/playbook, version 1.5.0).
 | 2026-12-23 | Items 1 to 3 approved | First work toward build 1 |
 | 2026-12-23 | Fully native, no web wrapper. Plan approved | TestFlight, and simulator runs that find faults |
 | 2026-12-23 | YouTube play-along left out for now | Its player needs a web view |
-
 | 2026-12-24 | Create the app ID and the App Store Connect record | Build 1 was nearly ready |
+| 2026-12-24 | Build with Xcode 27, and design for the Apple Design Awards | The first build worked but looked plain |
+| 2026-12-24 | The large-chord design, approved from an art board | The chord to hold has to be readable from a music stand |
+| 2026-12-24 | Louie appears only to celebrate, for now | The song page comes first |
+| 2026-12-24 | While the large chord shows, the reading line sits at 0.56 of the screen in place of 0.4 | The chord takes the top. `answers/` is unchanged: 0.4 stays the engine's own value |
+| 2026-12-24 | The list of fonts leaves the Me screen | The font license asks for its text inside the app, not on a screen |
 
 **Open:** where lyrics come from (before build 2). Which Louie goes to the App Store (before stage 5).
 
@@ -77,3 +81,19 @@ The Songbook, metronome, tuner, guitar recorder and click-delay test, matching t
 - The recorder's takes and the click-delay test are for testing. Tap the version under Me five times to show them.
 
 **Out of scope for items 1 to 3:** lessons, the game, Get the song and Apple Music.
+
+### 4. The large-chord design. Story, approved 2026-12-24
+
+As a player, I want to see the chord I'm on from across the music stand, so that my hands are ready and my eyes stay on the words.
+
+- Given a song with chords, when it plays, then the chord to hold fills the top of the screen with its fingers, and the next chord is named beside a ring that empties.
+- Given the chord changes, then each finger moves to its new place, and rings show the new places just before. With Reduce Motion on, they change without moving.
+- Given nobody touches the screen for three seconds, when a song plays, then the controls fade away. A tap pauses and brings them back. They stay with VoiceOver or Switch Control on, and while practicing a part.
+- Given a song is played to its end, then Louie celebrates, with the next song one tap away.
+- Given all six strings are in tune, then Louie celebrates. He appears nowhere else.
+- Given the Songbook opens, then the last song is one tap from playing.
+- Given two fingers on the song page, when they pinch, then the words go from 50% to 160%, the words under the fingers stay there, and the song keeps its size. Tools does the same.
+- Given a chord is held and slid, then it shows in a large tile above the finger with the word it will land on, and it lands on a whole word. The words never change. Undo puts it back. VoiceOver moves it with a swipe up or down.
+- Given the Me page, then it shows the plays of the last seven days, and never says what was missed.
+
+**Out of scope:** Tap along with Apple Music, recording yourself as a player's feature, an iPad layout.

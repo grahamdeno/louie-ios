@@ -219,6 +219,10 @@ final class SheetView: UIScrollView {
     private var natural: CGFloat = 0
     private(set) var page = PageLayout(screen: 0, sheetTop: 0, rows: [], chords: [])
     private var lastPainted: (row: Int, playing: Bool)?
+    /// Where the reading line sits, as a share of the screen's height.
+    var readShare = readAt
+    /// Lines fade out by here, going up.
+    var roof: CGFloat = 40
     /// Room under the sheet: the bar's height, and more while a song plays.
     var barHeight: CGFloat = 120 { didSet { if barHeight != oldValue { setNeedsLayout() } } }
     private(set) var playing = false
@@ -292,6 +296,7 @@ final class SheetView: UIScrollView {
         natural = h + y
         page = PageLayout(screen: Double(bounds.height), sheetTop: Double(sheetTop), rows: places,
                           chords: chordPlaces(rows: places, chords: chords, along: rows.flatMap { $0.along }))
+        page.readShare = readShare
         lastPainted = nil
         sizeContent()
         onMeasure()
@@ -313,6 +318,9 @@ final class SheetView: UIScrollView {
         head?.alpha = 1
         if !on { rest(nil) }
     }
+
+    /// The height of the tallest line at full size.
+    var tallest: CGFloat { rows.filter { $0.played }.map { $0.bounds.height }.max() ?? 0 }
 
     /// The furthest the page scrolls when nothing plays.
     var restingLimit: CGFloat { max(0, natural + barHeight + 24 - bounds.height) }
@@ -363,7 +371,7 @@ final class SheetView: UIScrollView {
         let top = rows[now].center.y - y0
         let fullTop = rows[full].center.y - y0
         let screen = bounds.height
-        let roof = min(top - 1, max(40, top * 0.25))
+        let roof = min(top - 1, max(self.roof, top * 0.25))
         for r in rows {
             let y = r.center.y - y0
             if y > screen + 40 || y < -400 { continue }
@@ -371,6 +379,15 @@ final class SheetView: UIScrollView {
             if y < top - 1, r.played { o = max(0, min(1, (y - roof) / max(1, top - roof))) * 0.85 } else if y > fullTop + 1, r.played { o = max(0.12, 1 - (y - fullTop) / max(80, screen - fullTop)) }
             if r.alpha != o { r.alpha = o }
         }
+    }
+
+    /// The line nearest a height on the page, and how far down that line it is, to find the same words after they change size.
+    func spot(at y: CGFloat) -> (row: Int, share: CGFloat)? {
+        guard let i = rows.indices.last(where: { rows[$0].center.y <= y }) else { return nil }
+        return (i, (y - rows[i].center.y) / max(1, rows[i].bounds.height))
+    }
+    func height(of s: (row: Int, share: CGFloat)) -> CGFloat? {
+        rows.indices.contains(s.row) ? rows[s.row].center.y + s.share * rows[s.row].bounds.height : nil
     }
 
     /// The played row under a touch.

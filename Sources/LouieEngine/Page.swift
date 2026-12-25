@@ -239,7 +239,9 @@ public struct PageLayout: Equatable {
         return max(0, b.y - a.y)
     }
 
-    var line: Double { screen * readAt }
+    /// Where the reading line sits, as a share of the screen. A page with something above its words sets it lower.
+    public var readShare = readAt
+    var line: Double { screen * readShare }
 
     /// The scroll that puts a row's top on the reading line.
     public func scroll(toRow i: Int) -> Double {

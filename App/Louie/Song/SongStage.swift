@@ -10,6 +10,23 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
     @Published private(set) var playedThrough = false
     @Published private(set) var pass = 0
     @Published var refused = false
+    /// The song reached its end after being played through.
+    @Published var finished = false
+    /// Nobody has touched the screen for a while, so the controls step aside.
+    @Published private(set) var quiet = false
+    @Published private(set) var scrolled = false
+    /// The chord being played is shown large above the words.
+    @Published private(set) var hasHero = false
+    let hero = HeroModel()
+    private var touched = 0.0
+    /// While two fingers change the size of the words: the size, as a percentage.
+    @Published private(set) var sizing: Int?
+    var onSize: (Double) -> Void = { _ in }
+    /// A sung line was held down, counted from the first line with chords.
+    var onHold: (Int) -> Void = { _ in }
+    private var size = 1.0
+    private var sizeFrom = 1.0
+    private var pinchedAt: (row: Int, share: CGFloat, y: CGFloat)?
 
     let sheet = SheetView()
     var onPlayed: () -> Void = {}
@@ -30,6 +47,9 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
         sheet.delegate = self
         sheet.accessibilityIdentifier = "sheet"
         sheet.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
+        sheet.addGestureRecognizer(UIPinchGestureRecognizer(target: self, action: #selector(pinched)))
+        let hold = UILongPressGestureRecognizer(target: self, action: #selector(held))
+        sheet.addGestureRecognizer(hold)
         sheet.onActivate = { [weak self] row in self?.playFrom(row) }
         beats.onRefused = { [weak self] in MainActor.assumeIsolated { self?.refused = true } }
         beats.onCut = { [weak self] in MainActor.assumeIsolated { self?.stop() } }
@@ -43,7 +63,14 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
         stop()
         picked = nil
         playedThrough = false
+        hasHero = song.blocks.contains { if case .tab = $0 { return false }; return isPlayedRow($0) } && !chordsOnSheet(song.blocks).isEmpty
+        sheet.readShare = hasHero ? 0.56 : readAt
+        self.size = Double(size)
         sheet.set(blocks: song.blocks, beats: beatsInBar, size: size)
+        if let p = pinchedAt { // the words under the fingers stay under the fingers
+            sheet.layoutIfNeeded()
+            if let y = sheet.height(of: (p.row, p.share)) { sheet.contentOffset.y = max(0, min(sheet.restingLimit, y - p.y)) }
+        }
         mover = nil
     }
 
@@ -83,6 +110,9 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
         let y = Double(sheet.contentOffset.y)
         let target = m.start(at: t, scrollY: y, countIn: countIn, fromRow: picked)
         playing = true
+        finished = false
+        quiet = false
+        touched = t
         picked = nil
         pass = 0
         handled = false
@@ -114,6 +144,7 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
         link = nil
         gliding = false
         playing = false
+        quiet = false
         counting = nil
         UIApplication.shared.isIdleTimerDisabled = false
         sheet.setPlaying(false)
@@ -135,6 +166,10 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
         m.page = sheet.page
         // a finger on the page holds the song where it is
         let hand = sheet.isTracking || sheet.isDragging && !sheet.isDecelerating
+        if hand { touched = t }
+        // someone who can't see or tap the screen freely keeps the controls
+        let still = t - touched > 3000 && pace.loop == nil && counting == nil && !UIAccessibility.isVoiceOverRunning && !UIAccessibility.isSwitchControlRunning
+        if quiet != still { quiet = still }
         if hand && !handled { gliding = false; m.handDown(scrollY: Double(sheet.contentOffset.y)); handled = true }
         if !hand && handled { m.handUp(now: t); handled = false }
         if gliding || sheet.isDecelerating { m.handGliding(now: t) }
@@ -142,7 +177,7 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
         let r = m.tick(now: t, scrollY: y)
         for e in r.events {
             switch e {
-            case .count(let n): counting = n
+            case .count(let n): counting = n; tap(n == 1 ? .medium : .light)
             case .started:
                 counting = nil
                 if !beats.running && beat != .off { startBeat(at: t, countIn: false) }
@@ -151,7 +186,11 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
                 pass = n
                 beats.seconds = m.beatSeconds
             case .played: playedThrough = true; onPlayed()
-            case .finished: ended(); return
+            case .finished:
+                let through = playedThrough
+                ended()
+                finished = through
+                return
             case .seek, .marks: break // recordings come with build 2
             }
         }
@@ -164,11 +203,13 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
     }
 
     private func paint() {
-        if let p = finder.place(sheet.page, scrollY: Double(sheet.contentOffset.y)) { sheet.paint(p) }
+        if let p = finder.place(sheet.page, scrollY: Double(sheet.contentOffset.y)) { sheet.paint(p); hero.show(p, sheet.chords) }
     }
 
     /// Scrolling on moves past a picked line; a nudge keeps it.
     func scrollViewDidScroll(_ s: UIScrollView) {
+        let down = s.contentOffset.y > 24
+        if scrolled != down { scrolled = down }
         if !playing, picked != nil, abs(s.contentOffset.y - pickedAt) > 40 { picked = nil; sheet.rest(nil) }
     }
 
@@ -181,6 +222,33 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
         pickedAt = sheet.contentOffset.y
         tap()
         sheet.rest(picked)
+    }
+
+    /// Two fingers change the size of the words, a tenth at a time.
+    @objc private func pinched(_ g: UIPinchGestureRecognizer) {
+        guard !playing else { return }
+        switch g.state {
+        case .began:
+            sizeFrom = size
+            let y = g.location(in: sheet).y
+            pinchedAt = sheet.spot(at: y).map { ($0.row, $0.share, y - sheet.contentOffset.y) }
+            sizing = Int((size * 100).rounded())
+        case .changed:
+            let to = (min(1.6, max(0.5, sizeFrom * Double(g.scale))) * 10).rounded() / 10
+            if Int((to * 100).rounded()) != sizing { sizing = Int((to * 100).rounded()); tap(); onSize(to) }
+        default:
+            sizing = nil
+            // the last size may still be on its way to the page
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in if self?.sizing == nil { self?.pinchedAt = nil } }
+        }
+    }
+
+    @objc private func held(_ g: UILongPressGestureRecognizer) {
+        guard g.state == .began, !playing, let r = sheet.row(at: g.location(in: sheet)) else { return }
+        let withChords = sheet.rows.indices.filter { i in if case .pair = sheet.rows[i].block { return sheet.chords.contains { $0.row == i } }; return false }
+        guard let n = withChords.firstIndex(of: r) else { return }
+        tap(.medium)
+        onHold(n)
     }
 
     /// Asked by VoiceOver, which can't tap between lines.

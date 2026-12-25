@@ -9,12 +9,15 @@ struct SongPage: View {
     let link: SongLink
     @StateObject private var stage = SongStage()
     @State private var now: String?
+    @State private var opened = false
+    @State private var starting: Task<Void, Never>?
     @State private var tools = false
     @State private var practice = false
     @State private var editing = false
     @State private var tuning = false
+    @State private var moving: MovingFrom?
+    private struct MovingFrom: Identifiable { let id: Int }
     @State private var head: UIHostingController<AnyView>?
-    @State private var barHeight: CGFloat = 100
 
     private var id: String { now ?? link.id }
 
@@ -23,35 +26,45 @@ struct SongPage: View {
         ZStack(alignment: .bottom) {
             SheetHost(stage: stage).ignoresSafeArea()
             if let n = stage.counting { counter(n) }
-            VStack(spacing: 10) {
-                if stage.playedThrough { through(song) }
+            if stage.quiet { SongProgress(model: stage.progress).transition(.opacity) } else {
                 plate(song)
+                    .padding(.horizontal, 12).padding(.bottom, 6)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { h in stage.sheet.barHeight = h + 30 }
+                    // the song fades out behind the bar instead of showing below it
+                    .background(alignment: .bottom) {
+                        LinearGradient(colors: [Color.base.opacity(0), Color.base, Color.base], startPoint: .top, endPoint: .bottom)
+                            .ignoresSafeArea(edges: .bottom).frame(height: 84).allowsHitTesting(false)
+                    }
+                    .transition(.opacity)
             }
-            .padding(.horizontal, 12).padding(.bottom, 6)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { h in barHeight = h; stage.sheet.barHeight = h + 30 }
-            // the song fades out behind the bar instead of showing below it
-            .background(alignment: .bottom) {
-                LinearGradient(colors: [Color.base.opacity(0), Color.base, Color.base], startPoint: .top, endPoint: .bottom)
-                    .ignoresSafeArea(edges: .bottom).frame(height: 84).allowsHitTesting(false)
-            }
+            if let n = stage.sizing { sizeLabel(n) }
+            if stage.finished { celebration(song).transition(.opacity).zIndex(1) }
         }
-        // and never runs under the clock
-        .overlay(alignment: .top) { Color.base.ignoresSafeArea(edges: .top).frame(height: 0).accessibilityHidden(true) }
+        .animation(.easeInOut(duration: 0.35), value: stage.quiet)
+        .animation(.easeInOut(duration: 0.3), value: stage.playing)
+        .animation(.easeInOut(duration: 0.3), value: stage.finished)
+        // the song never runs under the clock
+        .overlay(alignment: .top) {
+            if !stage.finished { LinearGradient(colors: [Color.base, Color.base.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 22)
+                .background(alignment: .top) { Color.base.ignoresSafeArea(edges: .top).frame(height: 0) }
+                .opacity(stage.scrolled ? 1 : 0).allowsHitTesting(false).accessibilityHidden(true) }
+        }
         .background(Color.base)
         .toolbar(.hidden, for: .navigationBar)
         .toolbar(.hidden, for: .tabBar)
         .background(BackSwipe())
         .onAppear(perform: open)
-        .onDisappear { stage.stop() }
+        .onDisappear { starting?.cancel(); stage.stop() }
         .onChange(of: Shown(song, type)) { _, _ in draw() }
         .onChange(of: song) { _, _ in setPace(); drawHead() }
         .onChange(of: store.settings) { _, _ in setPace() }
-        .onChange(of: phase) { _, p in if p == .background { stage.left() } }
+        .onChange(of: phase) { _, p in if p == .background { starting?.cancel(); stage.left() } }
         .alert("No sound right now", isPresented: $stage.refused) { Button("OK") {} } message: { Text(noSound) }
-        .sheet(isPresented: $tools) { ToolsSheet(id: id, edit: { stage.stop(); tools = false; editing = true }, tune: { stage.stop(); tools = false; tuning = true }) }
+        .sheet(isPresented: $tools) { ToolsSheet(id: id, move: { stage.stop(); tools = false; moving = MovingFrom(id: 0) }, edit: { stage.stop(); tools = false; editing = true }, tune: { stage.stop(); tools = false; tuning = true }) }
         .sheet(isPresented: $practice) { PracticeSheet(id: id) }
         .sheet(isPresented: $editing) { EditSongView(id: id) }
-        .fullScreenCover(isPresented: $tuning) { TunerView(tuning: song["tuning"]?.stringValue ?? "standard") }
+        .fullScreenCover(item: $moving) { MoveChordsView(id: id, start: $0.id) }
+        .fullScreenCover(isPresented: $tuning) { TunerView(tuning: song["tuning"]?.stringValue ?? "standard", play: (song["title"]?.stringValue ?? "Untitled", { tuning = false; startSoon() })) }
     }
 
     /// What decides how the sheet is drawn. Anything else about a song can change without drawing it again.
@@ -62,19 +75,36 @@ struct SongPage: View {
     }
 
     private func open() {
+        let first = !opened
+        opened = true
         draw()
+        // from the Songbook's Play: let the page arrive, then begin
+        if link.play && first { startSoon() }
         store.editSong(id) { $0["opened"] = .number(Clock.phone.now) }
         #if DEBUG
         if Demo.flag("-play") { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { stage.play() } }
         if Demo.flag("-tools") { tools = true }
+        if Demo.flag("-move") { moving = MovingFrom(id: 0) }
+        if Demo.flag("-finished") { stage.finished = true }
         if Demo.flag("-practice") { practice = true }
         #endif
+    }
+
+    /// Plays once the page has arrived, unless the player has left it or opened something over it.
+    private func startSoon() {
+        starting?.cancel()
+        starting = Task {
+            try? await Task.sleep(for: .seconds(0.6))
+            if !Task.isCancelled, !tools, !practice, !editing, !tuning, moving == nil, store.song(id) != nil { stage.play() }
+        }
     }
 
     private func draw() {
         guard let song = store.song(id) else { return }
         // only the song's id: holding the page itself here would keep it in memory for good
         stage.onPlayed = { [store, name = id] in store.played(name) }
+        stage.onSize = { [store, name = id] v in store.editSong(name) { $0["size"] = .number(v) } }
+        stage.onHold = { [moving = $moving] n in moving.wrappedValue = MovingFrom(id: n) }
         stage.show(SongSheet(song), size: min(1.6, max(0.5, song["size"]?.numberValue ?? 0.5)), beatsInBar: SongPace(song: song, settings: store.settings).beats)
         drawHead()
         setPace()
@@ -111,17 +141,24 @@ struct SongPage: View {
 
     private var setSongs: [String] { link.set.flatMap(store.set)?["songIds"]?.arrayValue?.compactMap { $0.stringValue }.filter { store.song($0) != nil } ?? [] }
 
-    private func through(_ song: Json) -> some View {
-        let next = setSongs.firstIndex(of: id).flatMap { $0 + 1 < setSongs.count ? setSongs[$0 + 1] : nil }
-        return HStack {
-            Label("Played through \(playCount(song) <= 1 ? "for the first time" : "\(playCount(song)) times")", systemImage: "checkmark").font(.label).foregroundStyle(Color.ink)
-            Spacer()
-            if let n = next {
-                Button("Next: \(store.song(n)?["title"]?.stringValue ?? "")") { now = n; stage.sheet.setContentOffset(.zero, animated: false); draw() }
-                    .font(.label).lineLimit(1).frame(minHeight: 44)
-            }
-        }
-        .padding(.horizontal, 14).frame(minHeight: 44).modifier(Plate())
+    private func sizeLabel(_ n: Int) -> some View {
+        Text("\(n)%").font(.louie(.title, 30, .title)).monospacedDigit().foregroundStyle(Color.ink)
+            .padding(.horizontal, 24).padding(.vertical, 14).modifier(Glass())
+            .frame(maxWidth: .infinity, maxHeight: .infinity).allowsHitTesting(false)
+    }
+
+    /// The next song of the set, or else the song being learned that has waited longest.
+    private var nextSong: String? {
+        if link.set != nil { return setSongs.firstIndex(of: id).flatMap { $0 + 1 < setSongs.count ? setSongs[$0 + 1] : nil } }
+        return store.songs.filter { $0["status"]?.stringValue == "learning" && $0.songId != id }.min { lastPlayed($0) < lastPlayed($1) }?.songId
+    }
+
+    private func celebration(_ song: Json) -> some View {
+        let next = nextSong
+        return Celebration(title: song["title"]?.stringValue ?? "", times: playCount(song), next: next.flatMap(store.song)?["title"]?.stringValue,
+                           playNext: { if let n = next { stage.finished = false; now = n; stage.sheet.setContentOffset(.zero, animated: false); draw(); store.editSong(n) { $0["opened"] = .number(Clock.phone.now) }; startSoon() } },
+                           again: { stage.finished = false; stage.sheet.setContentOffset(.zero, animated: false); stage.play() },
+                           done: { stage.finished = false; stage.sheet.setContentOffset(.zero, animated: false) })
     }
 
     /// The bar at the bottom: the length, Play, Loop and Tools.
@@ -130,7 +167,7 @@ struct SongPage: View {
         return HStack(spacing: 0) {
             Button { tools = true } label: { knob("gauge.with.dots.needle.67percent", clockText(p.length)) }
                 .accessibilityLabel("Song length").accessibilityValue(clockText(p.length))
-            Button { stage.toggle(); tap(.medium) } label: {
+            Button { starting?.cancel(); stage.toggle(); tap(.medium) } label: {
                 Image(systemName: stage.playing ? "pause.fill" : "play.fill").font(.system(size: 24, weight: .bold))
                     .foregroundStyle(Color.onTeal).offset(x: stage.playing ? 0 : 2)
                     .frame(width: 66, height: 66).background(Color.teal, in: Circle())
@@ -146,8 +183,7 @@ struct SongPage: View {
         }
         .buttonStyle(.plain)
         .padding(.vertical, 6).padding(.horizontal, 6)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12)).background(Color.card.opacity(0.85), in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.hairline, lineWidth: 1.5))
+        .modifier(Glass(corner: 28))
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
@@ -214,6 +250,11 @@ private struct SongHead: View {
         }
         .padding(.horizontal, 20).padding(.top, topInset + 8).padding(.bottom, 20)
         .frame(maxWidth: .infinity, alignment: .leading)
+        // each song has its own light, the color of its tile in the Songbook
+        .background(alignment: .top) {
+            LinearGradient(colors: [tileColor(title).opacity(0.6), tileColor(title).opacity(0)], startPoint: .top, endPoint: .bottom)
+                .padding(.top, -500).accessibilityHidden(true)
+        }
     }
 
     private func chip(_ t: String, dashed: Bool) -> some View {
@@ -236,4 +277,23 @@ private struct BackSwipe: UIViewControllerRepresentable {
     }
     func makeUIViewController(context: Context) -> Host { Host() }
     func updateUIViewController(_ c: Host, context: Context) {}
+}
+
+/// How far through the song it is, while the controls are out of the way.
+private struct SongProgress: View {
+    @ObservedObject var model: SongProgressModel
+    var body: some View {
+        GeometryReader { g in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.mesh)
+                Capsule().fill(Color.tealText).frame(width: max(4, g.size.width * min(1, max(0, model.share))))
+            }
+        }
+        .frame(height: 4).padding(.horizontal, 24).padding(.bottom, 10)
+        .background(alignment: .bottom) {
+            LinearGradient(colors: [Color.base.opacity(0), Color.base, Color.base], startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea(edges: .bottom).frame(height: 56)
+        }
+        .allowsHitTesting(false).accessibilityHidden(true)
+    }
 }

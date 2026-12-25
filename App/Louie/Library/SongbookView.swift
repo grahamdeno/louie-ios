@@ -66,6 +66,7 @@ struct SongRow: View {
 }
 
 struct SongbookView: View {
+    @Environment(\.dynamicTypeSize) private var type
     @EnvironmentObject private var store: LibraryStore
     @State private var path = NavigationPath()
     @State private var show = Show.all
@@ -95,6 +96,7 @@ struct SongbookView: View {
                 Section {
                     head
                     if store.songs.isEmpty && store.sets.isEmpty { empty } else {
+                        if words.isEmpty, show == .all, let s = leftOff { hero(s) }
                         if words.isEmpty { filters }
                         if show == .sets && words.isEmpty { setRows } else { songRows }
                     }
@@ -112,7 +114,9 @@ struct SongbookView: View {
             .navigationDestination(for: SongLink.self) { SongPage(link: $0) }
             .navigationDestination(for: SetLink.self) { SetPage(id: $0.id) }
             .sheet(isPresented: $adding) { AddSongView(start: words) { id in words = ""; path.append(SongLink(id: id)) } }
-            .fullScreenCover(isPresented: $tuning) { TunerView() }
+            .fullScreenCover(isPresented: $tuning) {
+                TunerView(play: leftOff.map { s in (s["title"]?.stringValue ?? "Untitled", { path.append(SongLink(id: s.songId, play: true)) }) })
+            }
             .importer(isPresented: $importing)
             .alert("New set", isPresented: $namingSet) {
                 TextField("Name", text: $setName)
@@ -135,6 +139,48 @@ struct SongbookView: View {
         }
         .buttonStyle(.borderless)
         .listRowSeparator(.hidden)
+    }
+
+    /// The song opened or played last, or else the first one being learned.
+    private var leftOff: Json? {
+        store.songs.filter { lastPlayed($0) > 0 }.max { lastPlayed($0) < lastPlayed($1) } ?? store.songs.first { $0["status"]?.stringValue == "learning" }
+    }
+
+    private var guitar: String { store.settings["tunerMode"]?.stringValue == "electric" ? "case-electric" : "case-acoustic" }
+
+    /// The way back into playing: one large tap to the song you were on, in the guitar's open case.
+    private func hero(_ s: Json) -> some View {
+        let title = s["title"]?.stringValue ?? "Untitled"
+        let big = type.isAccessibilitySize
+        return Button { typing = false; if path.isEmpty { path.append(SongLink(id: s.songId, play: true)) } } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Where you left off").font(.label).foregroundStyle(.white.opacity(0.86))
+                Text(title).font(.louie(.title, 28, .title)).foregroundStyle(.white).lineLimit(3).minimumScaleFactor(0.7).multilineTextAlignment(.leading)
+                if let a = s["artist"]?.stringValue, !a.isEmpty { Text(a).font(.sub).foregroundStyle(.white.opacity(0.86)).lineLimit(big ? 2 : 1) }
+                Spacer(minLength: 14)
+                Label("Play", systemImage: "play.fill").font(.row).foregroundStyle(Color(red: 0.03, green: 0.14, blue: 0.13))
+                    .padding(.horizontal, 20).frame(minHeight: 46).background(Color(red: 0, green: 0.78, blue: 0.72), in: Capsule())
+            }
+            .padding(20).padding(.trailing, big ? 0 : 142)
+            .frame(maxWidth: .infinity, minHeight: 206, alignment: .leading)
+            .background {
+                ZStack(alignment: .topTrailing) {
+                    LinearGradient(colors: [tileColor(title), tileColor(title).mix(with: .black, by: 0.62)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                    if !big {
+                        Image(guitar).resizable().scaledToFit().frame(height: 300).rotationEffect(.degrees(7)).offset(x: 48, y: -10)
+                            .shadow(color: .black.opacity(0.45), radius: 14, y: 8)
+                    }
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        }
+        .buttonStyle(Press())
+        .listRowSeparator(.hidden)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Where you left off: \(title). Play")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("left-off")
     }
 
     private var empty: some View {
@@ -237,14 +283,14 @@ struct SongbookView: View {
                 .focused($typing).submitLabel(.search).autocorrectionDisabled()
                 .frame(minHeight: 50)
             if !words.isEmpty {
-                Button { words = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Color.muted).frame(width: 44, height: 44) }
+                Button { words = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Color.muted).frame(width: 44, height: 44).contentShape(Rectangle()) }
                     .accessibilityLabel("Clear search")
             }
-            Button { adding = true } label: { Image(systemName: "plus").font(.system(size: 19, weight: .bold)).foregroundStyle(Color.tealText).frame(width: 44, height: 44) }
+            Button { adding = true } label: { Image(systemName: "plus").font(.system(size: 19, weight: .bold)).foregroundStyle(Color.tealText).frame(width: 44, height: 44).contentShape(Rectangle()) }
                 .accessibilityLabel("Add a song")
         }
         .padding(.leading, 16).padding(.trailing, 6)
-        .modifier(Plate())
+        .modifier(Glass())
         .padding(.horizontal, 12).padding(.bottom, 8)
     }
 
@@ -270,13 +316,22 @@ private enum SungLines {
     }
 }
 
+/// A large card that gives a little under the finger.
+struct Press: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var calm
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.scaleEffect(configuration.isPressed && !calm ? 0.975 : 1).opacity(configuration.isPressed ? 0.92 : 1)
+            .animation(.snappy(duration: 0.18), value: configuration.isPressed)
+    }
+}
+
 struct TrailingIcon: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: 4) { configuration.title; configuration.icon.font(.system(size: 10, weight: .bold)) }
     }
 }
 
-struct SongLink: Hashable { let id: String; var set: String? }
+struct SongLink: Hashable { let id: String; var set: String?; var play = false }
 struct SetLink: Hashable { let id: String }
 
 extension Json {

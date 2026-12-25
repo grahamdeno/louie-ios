@@ -21,6 +21,7 @@ struct MeView: View {
                     Text("Me").font(.bigTitle).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
                         .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
                 }
+                if !store.songs.isEmpty { Section { WeekCard(songs: store.songs) }.listRowBackground(Color.card) }
                 Group {
                     Section("Your library") {
                         LabeledContent("Songs", value: "\(store.songs.count)")
@@ -61,7 +62,6 @@ struct MeView: View {
                         LabeledContent("Louie", value: version).contentShape(Rectangle())
                             .onTapGesture { versionTaps += 1; if versionTaps >= 5 { versionTaps = 0; testTools = true; tap(.medium) } }
                             .accessibilityIdentifier("version")
-                        NavigationLink("Fonts used") { LicensesView() }
                     } footer: { Text("Your songs stay on this phone. Louie sends nothing anywhere.") }
                 }
                 .listRowBackground(Color.card)
@@ -86,6 +86,50 @@ struct MeView: View {
     private var look: Binding<String> {
         Binding(get: { ["light", "dark"].contains(store.settings["theme"]?.stringValue ?? "") ? store.settings["theme"]?.stringValue ?? "auto" : store.settings["theme"]?.stringValue == "auto" ? "auto" : "dark" },
                 set: { store.setting("theme", .string($0)) })
+    }
+}
+
+/// What was played through in the last seven days. It only counts what was done; it never says what wasn't.
+struct WeekCard: View {
+    let songs: [Json]
+    @Environment(\.dynamicTypeSize) private var type
+
+    static func days(_ songs: [Json], _ clock: Clock) -> [(day: Date, plays: Int)] {
+        (0..<7).map { i in
+            let t = clock.now - Double(6 - i) * 86_400_000
+            let key = clock.dayKey(t)
+            let n = songs.reduce(0) { sum, s in
+                let kept = s["playLog"]?["days"]?[key]?.numberValue ?? 0
+                let fresh = (s["plays"]?.arrayValue ?? []).filter { $0.numberValue.map { clock.dayKey($0) == key } ?? false }.count
+                return sum + max(0, Int(min(kept, 9999))) + fresh
+            }
+            return (Date(timeIntervalSince1970: t / 1000), n)
+        }
+    }
+
+    var body: some View {
+        let week = Self.days(songs, .phone)
+        let total = week.reduce(0) { $0 + $1.plays }, on = week.filter { $0.plays > 0 }.count
+        let most = max(3, week.map { $0.plays }.max() ?? 0)
+        VStack(alignment: .leading, spacing: 4) {
+            Text("This week").font(.sheetTitle).foregroundStyle(Color.ink)
+            Text(total == 0 ? "Songs you play through show up here." : "\(count(total, "play")) on \(count(on, "day"))").font(.sub).foregroundStyle(Color.ink2)
+            if !type.isAccessibilitySize && total > 0 {
+                HStack(alignment: .bottom, spacing: 0) {
+                    ForEach(week, id: \.day) { d in
+                        VStack(spacing: 8) {
+                            RoundedRectangle(cornerRadius: 8, style: .continuous).fill(d.plays > 0 ? Color.teal : Color.hairline)
+                                .frame(width: 30, height: d.plays > 0 ? max(20, 84 * CGFloat(d.plays) / CGFloat(most)) : 5)
+                            Text(d.day.formatted(.dateTime.weekday(.narrow))).font(.label).foregroundStyle(Color.ink2)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                }
+                .frame(height: 116, alignment: .bottom).padding(.top, 12)
+            }
+        }
+        .padding(.vertical, 8)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -115,19 +159,5 @@ private struct TrashView: View {
             } footer: { Text("Deleted songs and sets stay here for \(Int(trashDays)) days.") }
         }
         .foregroundStyle(Color.ink).scrollContentBackground(.hidden).background(Grain()).navigationTitle("Recently deleted")
-    }
-}
-
-private struct LicensesView: View {
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                ForEach(["OFL-Sora", "OFL-Inter", "OFL-IBMPlexMono"], id: \.self) { n in
-                    Text(Bundle.main.url(forResource: n, withExtension: "txt").flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? n)
-                }
-            }
-            .font(.footnote).foregroundStyle(Color.ink2).padding(20)
-        }
-        .background(Color.base).navigationTitle("Fonts used")
     }
 }

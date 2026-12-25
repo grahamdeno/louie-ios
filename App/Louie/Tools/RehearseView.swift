@@ -12,26 +12,11 @@ struct RehearseView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 22) {
-                HStack {
-                    Text("Rehearse").font(.bigTitle).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader).lineLimit(1).minimumScaleFactor(0.6)
-                    Spacer()
-                    RoundIcon(name: "tuningfork", label: "Tuner") { m.stop(); tuning = true }
-                }
+                Text("Rehearse").font(.bigTitle).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader).lineLimit(1).minimumScaleFactor(0.6)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                tunerCard
                 VStack(spacing: 20) {
-                    Text("METRONOME").font(.label).kerning(1).foregroundStyle(Color.muted).accessibilityAddTraits(.isHeader)
-                    VStack(spacing: 0) {
-                        Text("\(m.bpm)").font(.custom(Face.mono.rawValue, size: 76, relativeTo: .largeTitle)).foregroundStyle(Color.ink)
-                            .lineLimit(1).minimumScaleFactor(0.5).contentTransition(.identity)
-                        Text("beats a minute").font(.sub).foregroundStyle(Color.ink2)
-                    }
-                    .accessibilityElement(children: .combine).accessibilityIdentifier("bpm")
-                    HStack(spacing: 10) {
-                        ForEach(0..<m.beats, id: \.self) { i in
-                            Circle().fill(m.lit == i ? (i == 0 ? Color.good : Color.tealText) : Color.mesh)
-                                .overlay(Circle().strokeBorder(Color.hairline)).frame(width: i == 0 ? 22 : 16, height: i == 0 ? 22 : 16)
-                        }
-                    }
-                    .frame(height: 26).accessibilityHidden(true)
+                    ring
                     HStack(spacing: 12) {
                         Button { m.set(m.bpm - 1) } label: { Image(systemName: "minus").frame(width: 48, height: 48).modifier(Plate(corner: 24)) }.accessibilityLabel("Slower")
                         Slider(value: Binding(get: { Double(m.bpm) }, set: { m.set(Int($0.rounded())) }), in: 30...260).accessibilityLabel("Tempo").accessibilityValue("\(m.bpm) beats a minute")
@@ -53,7 +38,7 @@ struct RehearseView: View {
                     }
                     .pickerStyle(.segmented)
                 }
-                .padding(18).frame(maxWidth: .infinity).modifier(Plate())
+                .frame(maxWidth: .infinity)
             }
             .padding(20)
         }
@@ -62,6 +47,53 @@ struct RehearseView: View {
         .onChange(of: phase) { _, p in if p == .background { m.stop() } }
         .alert("No sound right now", isPresented: $m.refused) { Button("OK") {} } message: { Text(noSound) }
         .fullScreenCover(isPresented: $tuning) { TunerView() }
+    }
+
+    private var tunerCard: some View {
+        Button { m.stop(); tuning = true } label: {
+            HStack(spacing: 14) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Tune your guitar").font(.louie(.title, 23, .title2))
+                    if let w = lastTuned { Text(w).font(.louie(.medium, 15, .subheadline)) }
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "tuningfork").font(.system(size: 26, weight: .semibold))
+            }
+            .foregroundStyle(Color.onTeal).padding(22).frame(maxWidth: .infinity, minHeight: 96)
+            .background(Color.teal, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        }
+        .buttonStyle(Press())
+        .accessibilityLabel("Tuner").accessibilityValue(lastTuned ?? "")
+    }
+
+    private var lastTuned: String? {
+        guard let t = store.settings["lastTuned"]?.numberValue, t > 0 else { return nil }
+        let day = Date(timeIntervalSince1970: t / 1000)
+        if Calendar.current.isDateInToday(day) { return "Last tuned today" }
+        if Calendar.current.isDateInYesterday(day) { return "Last tuned yesterday" }
+        return "Last tuned \(day.formatted(date: .abbreviated, time: .omitted))"
+    }
+
+    /// The tempo, with one part of the ring for each beat of the bar.
+    private var ring: some View {
+        ZStack {
+            ForEach(0..<m.beats, id: \.self) { i in
+                let gap = 0.022
+                Circle().trim(from: Double(i) / Double(m.beats) + gap, to: Double(i + 1) / Double(m.beats) - gap)
+                    .stroke(m.lit == i ? (i == 0 ? Color.soon : Color.tealText) : Color.hairline, style: StrokeStyle(lineWidth: m.lit == i ? 18 : 13, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+            }
+            .accessibilityHidden(true)
+            VStack(spacing: 0) {
+                Text("\(m.bpm)").font(.custom(Face.title.rawValue, size: 68, relativeTo: .largeTitle)).monospacedDigit().foregroundStyle(Color.ink)
+                    .lineLimit(1).minimumScaleFactor(0.4).contentTransition(.identity)
+                Text("beats a minute").font(.sub).foregroundStyle(Color.ink2).lineLimit(2).minimumScaleFactor(0.6).multilineTextAlignment(.center)
+            }
+            .padding(34)
+            .accessibilityElement(children: .combine).accessibilityIdentifier("bpm")
+        }
+        .frame(width: 236, height: 236).padding(.vertical, 10)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 
     private var sound: BeatSound { store.settings["metroSound"]?.stringValue == "click" ? .click : .kick }
@@ -79,7 +111,7 @@ final class Metronome: ObservableObject {
     private var taps: [Double] = []
 
     init() {
-        player.onBeat = { [weak self] i in MainActor.assumeIsolated { if self?.on == true { self?.lit = i } } }
+        player.onBeat = { [weak self] i in MainActor.assumeIsolated { if self?.on == true { self?.lit = i; tap(i == 0 ? .medium : .light) } } }
         player.onRefused = { [weak self] in MainActor.assumeIsolated { self?.refused = true } }
         player.onCut = { [weak self] in MainActor.assumeIsolated { self?.stop() } }
     }

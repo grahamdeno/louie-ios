@@ -20,6 +20,9 @@ public struct SongSheet {
     /// The capo of the easier version, or 0.
     public let capo: Int
     public let isTab: Bool
+    private var move = 0
+    private var flats = false
+    private var subs: [String: String] = [:]
 
     public init(_ song: Json) {
         let body = song["body"]?.stringValue ?? ""
@@ -36,13 +39,33 @@ public struct SongSheet {
         let stored = song["key"]?.stringValue ?? ""
         let base = stored.isEmpty ? guessKey(body) : stored
         let off = song["capoOff"]?.boolValue == true ? bodyCapo(body) : 0
-        let move = steps - easyCapo + off
-        var out = parseBlocks(body, move, prefersFlats(base, steps - easyCapo))
-        let subs = (easier?["subs"]?.objectValue ?? [:]).compactMapValues { $0.stringValue }
-        if !subs.isEmpty { out = out.map { swapChords($0, subs) } }
+        move = steps - easyCapo + off
+        flats = prefersFlats(base, steps - easyCapo)
+        var out = parseBlocks(body, move, flats)
+        let swaps = (easier?["subs"]?.objectValue ?? [:]).compactMapValues { $0.stringValue }
+        subs = swaps
+        if !swaps.isEmpty { out = out.map { swapChords($0, swaps) } }
         blocks = out
         key = transposeKey(base, steps)
         capo = easyCapo
+    }
+
+    /// A chord of the song's own text, as the sheet shows it: moved to the key, and made easier when that is on.
+    public func shown(_ chord: String) -> String {
+        guard !isTab else { return chord }
+        let label = xposeToken(chord, move, flats)
+        guard !subs.isEmpty else { return label }
+        guard dashChords(label) != nil else {
+            if case .chords(let c) = swapChords(.chords([label]), subs), let easy = c.first { return easy }
+            return label
+        }
+        // chords joined by dashes are made easier one by one, as the sheet does
+        var out = ""
+        var part = ""
+        func add() { if case .chords(let c) = swapChords(.chords([part]), subs), let easy = c.first { out += easy } else { out += part }; part = "" }
+        for c in label { if c == "-" || c == "\u{2013}" { add(); out.append(c) } else { part.append(c) } }
+        add()
+        return out
     }
 
     /// The chords the sheet uses, each once, in order.

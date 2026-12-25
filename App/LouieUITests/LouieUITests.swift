@@ -42,15 +42,26 @@ final class LouieUITests: XCTestCase {
         app.buttons["song-lantern"].tap()
         let first = app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'I walked along'")).firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 5))
-        let from = first.frame.minY
         app.buttons["play"].tap()
         XCTAssertEqual(app.buttons["play"].label, "Pause")
-        Thread.sleep(forTimeInterval: 4)
+        let from = first.frame.minY
+        for _ in 0..<12 where first.frame.minY > from - 50 { Thread.sleep(forTimeInterval: 0.5) }
         XCTAssertLessThan(first.frame.minY, from - 40, "the page moves")
-        app.buttons["play"].tap()
+        Thread.sleep(forTimeInterval: 1)
+        for _ in 0..<10 where app.buttons["play"].exists { Thread.sleep(forTimeInterval: 0.5) }
+        XCTAssertFalse(app.buttons["play"].exists, "the controls step aside")
+        let sung = first.frame.minY
+        middle.tap()
+        XCTAssertTrue(app.buttons["play"].waitForExistence(timeout: 3))
+        XCTAssertEqual(app.buttons["play"].label, "Play")
         let at = first.frame.minY
         Thread.sleep(forTimeInterval: 1.5)
         XCTAssertEqual(first.frame.minY, at, accuracy: 2, "and stays when it stops")
+        app.buttons["play"].tap()
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertLessThan(first.frame.minY, sung + 15, "and carries on from there")
+        middle.tap()
+        XCTAssertTrue(app.buttons["play"].waitForExistence(timeout: 3))
         app.buttons["back"].tap()
         XCTAssertTrue(app.buttons["song-lantern"].waitForExistence(timeout: 5))
     }
@@ -59,9 +70,55 @@ final class LouieUITests: XCTestCase {
         open()
         app.buttons["song-lantern"].tap()
         app.buttons["play"].tap()
-        XCTAssertTrue(app.staticTexts["Played through for the first time"].waitForExistence(timeout: 60))
-        XCTAssertTrue(NSPredicate(format: "label == 'Play'").evaluate(with: app.buttons["play"]) || app.buttons["Play"].waitForExistence(timeout: 12))
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Your first time through'")).firstMatch.waitForExistence(timeout: 70))
+        app.buttons["celebration-done"].tap()
+        XCTAssertTrue(app.buttons["play"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["play"].label, "Play")
     }
+
+    func testTheSongbookGoesBackToTheLastSong() {
+        open()
+        let card = app.buttons["left-off"]
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        XCTAssertTrue(card.label.contains("Oh! Susanna"), card.label)
+        card.tap()
+        let pause = app.buttons.matching(NSPredicate(format: "identifier == 'play' AND label == 'Pause'")).firstMatch
+        XCTAssertTrue(pause.waitForExistence(timeout: 8), "it starts playing")
+    }
+
+    func testAChordIsHeldAndSlidToAnotherWord() {
+        open(["-demo", "-move"], ["LOUIE_SONG": "lantern"])
+        let chord = app.descendants(matching: .any)["chord-2-1"].firstMatch
+        XCTAssertTrue(chord.waitForExistence(timeout: 8))
+        let was = chord.label
+        let from = chord.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
+        from.press(forDuration: 0.6, thenDragTo: from.withOffset(CGVector(dx: 150, dy: 30)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        XCTAssertNotEqual(chord.label, was)
+        XCTAssertTrue(chord.label.hasPrefix("F, over "), chord.label)
+        // a second line still moves after the first one has
+        let other = app.descendants(matching: .any)["chord-4-0"].firstMatch
+        let otherWas = other.label
+        let start = other.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
+        start.press(forDuration: 0.6, thenDragTo: start.withOffset(CGVector(dx: 150, dy: 0)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        XCTAssertNotEqual(other.label, otherWas)
+        app.buttons["Undo"].tap()
+        XCTAssertEqual(other.label, otherWas)
+        app.buttons["Undo"].tap()
+        XCTAssertEqual(chord.label, was)
+    }
+
+    func testAPinchMakesTheWordsSmaller() {
+        open(["-demo"], ["LOUIE_SONG": "lantern"])
+        XCTAssertTrue(app.buttons["tools"].waitForExistence(timeout: 5))
+        app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'I walked along'")).firstMatch.pinch(withScale: 0.4, velocity: -1)
+        app.buttons["tools"].tap()
+        let size = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'Text size' AND value CONTAINS '%'")).firstMatch
+        XCTAssertTrue(size.waitForExistence(timeout: 5))
+        let percent = Int((size.value as? String ?? "").replacingOccurrences(of: "%", with: "")) ?? 999
+        XCTAssertLessThan(percent, 100)
+    }
+
+    private var middle: XCUICoordinate { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)) }
 
     func testAddASongByHand() {
         open()
@@ -78,6 +135,7 @@ final class LouieUITests: XCTestCase {
         open(["-demo", "-fakeGuitar"])
         app.buttons["Tuner"].tap()
         XCTAssertTrue(app.staticTexts["All in tune"].waitForExistence(timeout: 60))
+        XCTAssertTrue(app.buttons["Play Oh! Susanna"].exists)
     }
 
     func testTheMetronomeStartsChangesAndStops() {
@@ -132,7 +190,7 @@ final class LouieUITests: XCTestCase {
     /// Apple's own checks: contrast, small targets, clipped text, missing names.
     func testAccessibilityAudit() throws {
         continueAfterFailure = true
-        for (name, flags, env) in [("songbook", ["-demo"], [:]), ("song", ["-demo"], ["LOUIE_SONG": "susanna"]), ("rehearse", ["-demo"], ["LOUIE_TAB": "rehearse"]), ("me", ["-demo"], ["LOUIE_TAB": "me"])] as [(String, [String], [String: String])] {
+        for (name, flags, env) in [("songbook", ["-demo"], [:]), ("song", ["-demo"], ["LOUIE_SONG": "susanna"]), ("finished", ["-demo", "-finished"], ["LOUIE_SONG": "susanna"]), ("move", ["-demo", "-move"], ["LOUIE_SONG": "susanna"]), ("rehearse", ["-demo"], ["LOUIE_TAB": "rehearse"]), ("me", ["-demo"], ["LOUIE_TAB": "me"])] as [(String, [String], [String: String])] {
             open(flags, env)
             Thread.sleep(forTimeInterval: 1.5)
             try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion, .trait]) { issue in

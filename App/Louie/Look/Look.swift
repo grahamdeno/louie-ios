@@ -92,6 +92,19 @@ struct Plate: ViewModifier {
     }
 }
 
+/// Controls that float over the page: Liquid Glass where the phone has it.
+struct Glass: ViewModifier {
+    var corner: CGFloat = 26
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: corner, style: .continuous)
+        if #available(iOS 26.0, *) {
+            content.glassEffect(.regular.tint(Color.card.opacity(0.55)), in: shape)
+        } else {
+            content.background(.ultraThinMaterial, in: shape).background(Color.card.opacity(0.85), in: shape).overlay(shape.strokeBorder(Color.hairline, lineWidth: 1))
+        }
+    }
+}
+
 struct FilledButton: ButtonStyle {
     @Environment(\.isEnabled) private var on
     func makeBody(configuration: Configuration) -> some View {
@@ -155,6 +168,13 @@ func tap(_ style: UIImpactFeedbackGenerator.FeedbackStyle = .light) { UIImpactFe
 func clockText(_ seconds: Double) -> String {
     let s = Int(max(0, min(86_400, seconds.isFinite ? seconds : 0)).rounded())
     return String(format: "%d:%02d", s / 60, s % 60)
+}
+
+extension Color {
+    /// What comes next, always beside a word or a ring, never by color alone.
+    static let soon = Color(Ink.pair(0xFFD23F, 0x8A5200))
+    /// The amber of a stage light.
+    static let stage = Color(red: 1, green: 0.74, blue: 0.36)
 }
 
 func count(_ n: Int, _ one: String) -> String { "\(n) \(one)\(n == 1 ? "" : "s")" }

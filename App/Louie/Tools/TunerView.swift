@@ -140,7 +140,11 @@ final class TunerModel: ObservableObject {
     func set(a4 a: Double) { a4 = a; q.async { self.ear.a4 = a; self.show([]) } }
     func again() { q.async { self.ear.again(); self.show([]) } }
 
+    private var closed = false
+    /// Once only: a song started from here keeps the screen on after this page has gone.
     func close() {
+        guard !closed else { return }
+        closed = true
         fake?.invalidate()
         mic.stop()
         toneEngine?.stop()
@@ -183,7 +187,11 @@ struct TunerView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
     @Environment(\.accessibilityReduceMotion) private var calm
+    @Environment(\.colorScheme) private var scheme
+    private var inTune: Bool { t.seen.finished && t.mode != .chromatic }
     var tuning = "standard"
+    /// The song to go to once the guitar is ready.
+    var play: (title: String, go: () -> Void)?
     @StateObject private var t = TunerModel()
 
     var body: some View {
@@ -195,7 +203,9 @@ struct TunerView: View {
             foot
         }
         .padding(.horizontal, 18).padding(.vertical, 8)
-        .background(Grain())
+        .background { if inTune { ZStack { Color.black; Image("tolex-dark").resizable(resizingMode: .tile).opacity(0.5); StageLight() }.ignoresSafeArea().accessibilityHidden(true) } else { Grain() } }
+        .environment(\.colorScheme, inTune ? .dark : scheme)
+        .animation(calm ? nil : .easeOut(duration: 0.4), value: inTune)
         .onAppear {
             let s = store.settings
             t.onFinish = { store.setting("lastTuned", .number(Clock.phone.now)) }
@@ -282,9 +292,30 @@ struct TunerView: View {
                 Button("Continue") { store.setting("micExplained", .bool(true)); t.allow() }.buttonStyle(FilledButton())
             }
             .foregroundStyle(Color.ink).padding(18).modifier(Plate())
-        } else if t.mode == .chromatic { Dial(reading: t.seen.reading) } else {
+        } else if t.mode == .chromatic { Dial(reading: t.seen.reading) } else if inTune { ready } else {
             HeadView(head: t.mode == .electric ? .electric : .acoustic, seen: t.seen, tuning: t.tuning) { t.tapKey($0) }
         }
+    }
+
+    /// All six strings in tune: the other place Louie comes out.
+    private var ready: some View {
+        let names = TunerEar(tuning: t.tuning)
+        return VStack(spacing: 28) {
+            Image("louie-cheer").resizable().scaledToFit().frame(maxWidth: 270).shadow(color: .black.opacity(0.5), radius: 16, y: 16)
+                .transition(calm ? .opacity : .scale(scale: 0.6, anchor: .bottom).combined(with: .opacity)).accessibilityHidden(true)
+            HStack(spacing: 8) {
+                ForEach(0..<6, id: \.self) { i in
+                    VStack(spacing: 4) {
+                        Text(names.name(i)).font(.custom(Face.title.rawValue, fixedSize: 19)).foregroundStyle(Color.ink).lineLimit(1).minimumScaleFactor(0.6)
+                        Image(systemName: "checkmark").font(.system(size: 13, weight: .heavy)).foregroundStyle(Color.good)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 64).background(Color.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.good, lineWidth: 1.5))
+                }
+            }
+            .accessibilityHidden(true)
+        }
+        .frame(maxHeight: .infinity)
     }
 
     private var foot: some View {
@@ -295,6 +326,7 @@ struct TunerView: View {
                 } else { Button("Listen again") { t.allow() }.buttonStyle(QuietButton()) }
             }
             if t.mode != .chromatic {
+                if t.seen.finished, let p = play { Button { t.close(); dismiss(); p.go() } label: { Label("Play \(p.title)", systemImage: "play.fill").lineLimit(1) }.buttonStyle(FilledButton()) }
                 if t.seen.finished { Button("Tune again") { t.again() }.buttonStyle(QuietButton()) } else {
                     HStack {
                         Toggle("Guided", isOn: Binding(get: { t.guided }, set: { t.set(guided: $0); store.setting("tunerGuided", .bool($0)) })).fixedSize()

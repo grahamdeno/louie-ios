@@ -99,7 +99,7 @@ final class LouieUITests: XCTestCase {
         let other = app.descendants(matching: .any)["chord-4-0"].firstMatch
         let otherWas = other.label
         let start = other.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
-        start.press(forDuration: 0.6, thenDragTo: start.withOffset(CGVector(dx: 150, dy: 30)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        start.press(forDuration: 0.6, thenDragTo: start.withOffset(CGVector(dx: 150, dy: 0)), withVelocity: .slow, thenHoldForDuration: 0.3)
         XCTAssertNotEqual(other.label, otherWas)
         app.buttons["Undo"].tap()
         XCTAssertEqual(other.label, otherWas)

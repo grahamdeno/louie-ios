@@ -160,9 +160,18 @@ struct MoveChordsView: View {
     }
 
     private func nearest(_ line: Int, _ p: CGPoint) -> Int? {
-        places.words[line]?.min { far($0.value, p) < far($1.value, p) }?.key
+        places.words[line].flatMap { Self.nearest(in: $0, to: p) }
     }
-    private func far(_ r: CGRect, _ p: CGPoint) -> CGFloat {
+
+    static func nearest(in words: [Int: CGRect], to p: CGPoint) -> Int? {
+        // a word without a chord is as tall to a finger as its neighbors with one, so a level slide goes from word to word
+        let tall = words.mapValues { r in
+            let top = words.values.filter { abs($0.maxY - r.maxY) < 2 }.map { $0.minY }.min() ?? r.minY
+            return CGRect(x: r.minX, y: top, width: r.width, height: r.maxY - top)
+        }
+        return tall.min { far($0.value, p) < far($1.value, p) }?.key
+    }
+    private static func far(_ r: CGRect, _ p: CGPoint) -> CGFloat {
         let dx = max(0, r.minX - p.x, p.x - r.maxX), dy = max(0, r.minY - p.y, p.y - r.maxY)
         return dx + dy * 3 // a word on the same row of text wins
     }

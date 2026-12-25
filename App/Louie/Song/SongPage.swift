@@ -46,7 +46,7 @@ struct SongPage: View {
         // the song never runs under the clock
         .overlay(alignment: .top) {
             if !stage.finished { LinearGradient(colors: [Color.base, Color.base.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 22)
-                .background(alignment: .top) { Color.base.frame(height: 0).ignoresSafeArea(edges: .top) }
+                .background(alignment: .top) { Color.base.ignoresSafeArea(edges: .top).frame(height: 0) }
                 .opacity(stage.scrolled ? 1 : 0).allowsHitTesting(false).accessibilityHidden(true) }
         }
         .background(Color.base)

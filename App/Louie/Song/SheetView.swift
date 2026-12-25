@@ -372,8 +372,9 @@ final class SheetView: UIScrollView {
         guard rows.indices.contains(p.row), page.rows.count == rows.count else { return }
         // the page rests on whole points, so a line may stop just short of the reading line
         let now = page.screen * readAt - page.sheetTop + Double(contentOffset.y) + 0.5
-        let sung = max(p.row, page.rows.lastIndex { $0.played && $0.y <= now } ?? p.row)
-        let chord = page.chords.isEmpty ? nil : page.chords.lastIndex { $0.at <= now } ?? 0
+        let sung = page.rows.lastIndex { $0.played && $0.y <= now } ?? page.rows.firstIndex { $0.played } ?? p.row
+        // before the first chord nothing is lit, unless that chord is on this line
+        let chord = page.chords.lastIndex { $0.at <= now } ?? (page.chords.first?.row == sung ? 0 : nil)
         // a line without chords of its own is played on the chord before it, so that chord stays lit where it is
         let chordRow = chord.map { page.chords[$0].row } ?? sung
         let after = rows.indices.filter { $0 > sung && rows[$0].played }
@@ -387,6 +388,7 @@ final class SheetView: UIScrollView {
             mark(rows[sung], 1)
             lastPainted = (sung, chordRow)
         }
+        if chord == nil { rows[sung].paint(chord: nil, share: 0, playing: true) }
         if let c = chord, rows.indices.contains(chordRow) {
             let from = page.chords[c].at
             let to = c + 1 < page.chords.count ? page.chords[c + 1].at : from + 48

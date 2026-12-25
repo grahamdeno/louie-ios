@@ -116,6 +116,27 @@ final class SheetTests: XCTestCase {
         XCTAssertEqual(seen, v.page.rows.indices.filter { v.page.rows[$0].played })
     }
 
+    func testASongThatOpensWithoutChordsMarksItsOwnFirstLine() throws {
+        let song = try Json.parse(#"{"id":"a","format":"chords","body":"Nothing here\nNor here\nG\nNow a chord"}"#)
+        let v = SheetView(frame: CGRect(x: 0, y: 0, width: 393, height: 852))
+        v.set(head: Head())
+        v.set(blocks: SongSheet(song).blocks, beats: 4, size: 1)
+        v.layoutIfNeeded()
+        v.setPlaying(true)
+        var f = PlaceFinder()
+        v.paint(try XCTUnwrap(f.place(v.page, scrollY: 0)))
+        XCTAssertEqual(v.lastPainted?.row, v.page.rows.firstIndex { $0.played })
+        XCTAssertEqual(v.rows.map { $0.litChords }.reduce(0, +), 0)
+    }
+
+    func testALevelSlideGoesToTheWordBeside() {
+        // the first word has a chord above it, so its place is taller; a second row wraps above and below
+        let words = [0: CGRect(x: 0, y: 0, width: 200, height: 40), 1: CGRect(x: 0, y: 48, width: 60, height: 84), 2: CGRect(x: 70, y: 92, width: 60, height: 40), 3: CGRect(x: 0, y: 140, width: 60, height: 40)]
+        XCTAssertEqual(MoveChordsView.nearest(in: words, to: CGPoint(x: 100, y: 53)), 2)
+        XCTAssertEqual(MoveChordsView.nearest(in: words, to: CGPoint(x: 30, y: 165)), 3)
+        XCTAssertNil(MoveChordsView.nearest(in: [:], to: .zero))
+    }
+
     func testOnlyTheChordToHoldIsLit() throws {
         let v = try sheet("lantern")
         v.setPlaying(true)

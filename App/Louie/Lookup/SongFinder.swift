@@ -96,12 +96,14 @@ final class SongFinder: ObservableObject {
         start(keepingChart: false)
     }
 
-    /// Stops looking. Chords already found are kept, spread as a guess. Otherwise what was there before this look comes back.
+    /// Stops looking. Chords already found are kept, with or without words. Otherwise what was there before this look comes back.
     func stop() {
-        if phase == .working, placing == .working, chart != nil, version != nil {
+        if phase == .working, chart != nil {
             task?.cancel()
             awake(false)
-            (about, trouble, placing, before) = (Self.guess, true, .none, nil)
+            (trouble, placing, before) = (true, .none, nil)
+            about = version == nil ? "Louie stopped before he found the words. The chords are ready, and you can paste the words." : Self.guess
+            if version == nil { words = .none }
             phase = .review
             return
         }

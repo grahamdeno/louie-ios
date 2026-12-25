@@ -86,13 +86,14 @@ final class LookupTests: XCTestCase {
 
     /// Answers as FakeWeb does, until it is told to fail.
     private final class Switch: Web, @unchecked Sendable {
-        var good = FakeWeb(), fail = false, slow = 0.0, noLibrary = false
+        var good = FakeWeb(), fail = false, slow = 0.0, librarySlow = 0.0, noLibrary = false
         private let lock = NSLock()
         private var n = 0
         var asked: Int { lock.withLock { n } }
         func send(_ r: URLRequest) async throws -> (Data, HTTPURLResponse) {
             if r.url?.host == "api.anthropic.com" { lock.withLock { n += 1 }; if fail { throw LookupProblem.busy } }
             if r.url?.host == "lrclib.net" && noLibrary { throw LookupProblem.offline }
+            if r.url?.host == "lrclib.net" && librarySlow > 0 { try await Task.sleep(for: .seconds(librarySlow)) }
             if slow > 0 { try await Task.sleep(for: .seconds(slow)) }
             return try await good.send(r)
         }
@@ -229,6 +230,26 @@ final class LookupTests: XCTestCase {
         XCTAssertFalse(f.chordsPlaced)
         XCTAssertTrue(f.note?.contains("best guess") == true)
         XCTAssertTrue(f.trouble, "placing can be tried again")
+    }
+
+    func testStoppingBeforeTheWordsAreFoundKeepsTheChart() async throws {
+        let w = Switch()
+        w.good.mode = ""
+        w.librarySlow = 30
+        let f = SongFinder(web: w, keys: keys, source: LRCLIB(web: w))
+        f.get("down in the valley", level: .easy, songs: [])
+        for _ in 0..<500 where f.chart == nil { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(f.phase, .working)
+        f.stop()
+        XCTAssertEqual(f.phase, .review)
+        XCTAssertNotNil(f.chart)
+        XCTAssertNil(f.version)
+        XCTAssertNotNil(f.note)
+        w.librarySlow = 0
+        f.again()
+        try await settle(f)
+        XCTAssertTrue(f.chordsPlaced)
+        XCTAssertEqual(w.asked, 2, "one chart and one placing")
     }
 
     func testOnlyTheLastFailureIsNamed() async throws {

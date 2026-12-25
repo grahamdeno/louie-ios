@@ -5,6 +5,7 @@ struct ToolsSheet: View {
     @EnvironmentObject private var store: LibraryStore
     @Environment(\.dismiss) private var dismiss
     let id: String
+    let move: () -> Void
     let edit: () -> Void
     let tune: () -> Void
 
@@ -37,11 +38,12 @@ struct ToolsSheet: View {
                             Text("Beat").font(.row)
                             BeatPicker()
                         }
-                        row("Text size", "Only for this song") {
+                        row("Text size", "Or pinch the song") {
                             MinusPlus(name: "Text size", value: "\(Int((size * 100).rounded()))%", less: { setSize(size - 0.1) }, more: { setSize(size + 0.1) })
                         }
                     }
                     Section("Song") {
+                        if song["format"]?.stringValue != "tab" { Button("Move chords", action: move).frame(minHeight: 44) }
                         Button("Edit words, chords and tempo", action: edit).frame(minHeight: 44)
                         Button("Tune up", action: tune).frame(minHeight: 44)
                     }

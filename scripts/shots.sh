@@ -21,6 +21,8 @@ for look in dark light; do
   shot $look large song-$look 4 "LOUIE_SONG=susanna" "-demo"
   shot $look large playing-$look 9 "LOUIE_SONG=susanna" "-demo -play"
   shot $look large tools-$look 4 "LOUIE_SONG=susanna" "-demo -tools"
+  shot $look large finished-$look 5 "LOUIE_SONG=susanna" "-demo -finished"
+  shot $look large move-$look 4 "LOUIE_SONG=lantern" "-demo -move"
   shot $look large tuner-$look 5 "LOUIE_CENTS=-14" "-demo -tuner -fakeGuitar"
   shot $look large rehearse-$look 4 "LOUIE_TAB=rehearse" "-demo"
   shot $look large me-$look 4 "LOUIE_TAB=me" "-demo -testTools"
@@ -28,8 +30,10 @@ done
 shot dark large empty-dark 4 "" ""
 shot dark large practice-dark 4 "LOUIE_SONG=lantern" "-demo -practice"
 shot dark large tab-dark 4 "LOUIE_SONG=tab" "-demo"
+shot dark large tuned-dark 20 "LOUIE_CENTS=0" "-demo -tuner -fakeGuitar"
+shot dark large playing-lantern-dark 11 "LOUIE_SONG=lantern" "-demo -play"
 shot light large playing-lantern-light 9 "LOUIE_SONG=lantern" "-demo -play"
-for s in songbook:: song:LOUIE_SONG=susanna: playing:LOUIE_SONG=susanna:-play rehearse:LOUIE_TAB=rehearse: me:LOUIE_TAB=me: tuner:LOUIE_CENTS=-14:"-tuner -fakeGuitar" tools:LOUIE_SONG=susanna:-tools; do
+for s in songbook:: song:LOUIE_SONG=susanna: playing:LOUIE_SONG=susanna:-play rehearse:LOUIE_TAB=rehearse: me:LOUIE_TAB=me: tuner:LOUIE_CENTS=-14:"-tuner -fakeGuitar" tools:LOUIE_SONG=susanna:-tools finished:LOUIE_SONG=susanna:-finished move:LOUIE_SONG=susanna:-move; do
   IFS=: read -r n e f <<< "$s"
   shot light accessibility-extra-large "$n-bigtext" 5 "$e" "-demo $f"
 done

@@ -11,6 +11,8 @@ private final class SegmentView: UIView {
     private let sweep = UIView()
     private var ticks: [UIView] = []
     var share: CGFloat = 0 { didSet { if share != oldValue { place() } } }
+    /// The chord to hold now: a filled bar with a bright edge.
+    var lit = false { didSet { if lit != oldValue { backgroundColor = lit ? Ink.accentSoft : Ink.segment; lip.backgroundColor = lit ? Ink.accentText : Ink.segmentLip; label.textColor = lit ? Ink.text : Ink.accentText; edge() } } }
 
     init(name: String, beats: Int, font: UIFont) {
         super.init(frame: .zero)
@@ -24,7 +26,7 @@ private final class SegmentView: UIView {
         label.font = font
         label.textColor = Ink.accentText
         label.adjustsFontSizeToFitWidth = true
-        label.minimumScaleFactor = 0.5
+        label.minimumScaleFactor = 0.4
         addSubview(sweep)
         for _ in 1..<max(1, beats) { let t = UIView(); t.backgroundColor = Ink.tick; ticks.append(t); addSubview(t) }
         addSubview(lip)
@@ -34,7 +36,7 @@ private final class SegmentView: UIView {
     }
     required init?(coder: NSCoder) { nil }
 
-    private func edge() { layer.borderColor = Ink.segmentEdge.resolvedColor(with: traitCollection).cgColor }
+    private func edge() { layer.borderWidth = lit ? 2.5 : 1; layer.borderColor = (lit ? Ink.accentText : Ink.segmentEdge).resolvedColor(with: traitCollection).cgColor }
     private func place() { sweep.frame = CGRect(x: 0, y: 0, width: bounds.width * share, height: bounds.height) }
 
     override func layoutSubviews() {
@@ -65,7 +67,6 @@ final class SheetRow: UIView {
     private var tabLines: [String] = []
     /// Each segment's left edge, as a share of the row's width.
     private(set) var along: [Double] = []
-    private(set) var barShown = true
     /// VoiceOver's double tap.
     var onActivate: (() -> Void)?
     override func accessibilityActivate() -> Bool {
@@ -104,8 +105,8 @@ final class SheetRow: UIView {
         case .chords: break
         }
         if !chords.isEmpty {
-            let f = Face.mono.ui(17, .body, max: 30)
-            barHeight = max(38, f.lineHeight + 14)
+            let f = Face.mono.ui(21, .title3, max: 34)
+            barHeight = max(44, f.lineHeight + 14)
             addSubview(bar)
             let bars = Double(max(2, chords.count))
             for c in chords {
@@ -140,7 +141,7 @@ final class SheetRow: UIView {
     /// Lays the row out for a width and answers its height.
     func lay(_ width: CGFloat) -> CGFloat {
         var y: CGFloat = 0
-        if case .blank = block { bounds = CGRect(x: 0, y: 0, width: width, height: 10); return 10 }
+        if case .blank = block { bounds = CGRect(x: 0, y: 0, width: width, height: 2); return 2 }
         if !segments.isEmpty {
             let gap: CGFloat = 6
             let least: CGFloat = 26
@@ -192,16 +193,14 @@ final class SheetRow: UIView {
         return NSAttributedString(string: out.joined(separator: "\n"), attributes: [.font: f, .foregroundColor: Ink.text, .paragraphStyle: p])
     }
 
-    func show(bar on: Bool) {
-        barShown = on
-        bar.isHidden = !on
-    }
+    var litChords: Int { segments.filter { $0.lit }.count }
     func color(_ c: UIColor) { if played { words?.textColor = c } }
 
     func paint(chord: Int?, share: CGFloat, playing: Bool) {
         for (i, s) in segments.enumerated() {
             let here = chord.map { firstChord + i == $0 } ?? false
             s.share = playing && here ? share : 0
+            s.lit = playing && here
             s.alpha = playing && chord.map { firstChord + i < $0 } == true ? 0.45 : 1
         }
     }
@@ -217,8 +216,12 @@ final class SheetView: UIScrollView {
     private var laidHeight: CGFloat = 0
     private var sheetTop: CGFloat = 0
     private var natural: CGFloat = 0
+    private var rowY: [CGFloat] = []
     private(set) var page = PageLayout(screen: 0, sheetTop: 0, rows: [], chords: [])
-    private var lastPainted: (row: Int, playing: Bool)?
+    /// Where the song was paused: the page as it rests, and as it was while playing.
+    private var paused: (rest: CGFloat, playing: CGFloat)?
+    /// The line being sung and the line whose bar holds the chord, as last drawn.
+    private(set) var lastPainted: (row: Int, chordRow: Int)?
     /// Room under the sheet: the bar's height, and more while a song plays.
     var barHeight: CGFloat = 120 { didSet { if barHeight != oldValue { setNeedsLayout() } } }
     private(set) var playing = false
@@ -263,6 +266,7 @@ final class SheetView: UIScrollView {
             return r
         }
         laidWidth = 0
+        paused = nil
         lastPainted = nil
         setNeedsLayout()
     }
@@ -278,6 +282,7 @@ final class SheetView: UIScrollView {
         let width = bounds.width - margin * 2
         let h = head.map { ceil($0.sizeThatFits(CGSize(width: bounds.width, height: .greatestFiniteMagnitude)).height) } ?? 0
         head?.frame = CGRect(x: 0, y: 0, width: bounds.width, height: h)
+        rowY = []
         sheetTop = h
         var y: CGFloat = 0
         var places: [PageLayout.Row] = []
@@ -285,11 +290,13 @@ final class SheetView: UIScrollView {
             var name: String?
             if case .section(let t) = r.block { name = t; if i > 0 { y += 18 } }
             let height = r.lay(width)
-            r.center = CGPoint(x: margin, y: h + y)
+            rowY.append(y)
             places.append(PageLayout.Row(y: Double(y), height: Double(height), played: r.played, section: name))
-            y += height + (name != nil ? 6 : r.played ? 26 : 8)
+            y += height + (name != nil ? 6 : r.played ? 22 : 8)
         }
+        if h + y != natural { paused = nil }
         natural = h + y
+        placeRows()
         page = PageLayout(screen: Double(bounds.height), sheetTop: Double(sheetTop), rows: places,
                           chords: chordPlaces(rows: places, chords: chords, along: rows.flatMap { $0.along }))
         lastPainted = nil
@@ -306,12 +313,33 @@ final class SheetView: UIScrollView {
         page.limit = Double(max(0, size.height - bounds.height))
     }
 
-    func setPlaying(_ on: Bool) {
+    /// The song ended, so there is no place to come back to.
+    func forgetPause() { paused = nil }
+
+    /// Play would carry on from a pause: the player hasn't scrolled away from it.
+    var carriesOn: Bool { paused.map { abs(contentOffset.y - $0.rest) < 24 } ?? false }
+
+    /// `place` is where the song stopped, when that isn't where the page is now.
+    func setPlaying(_ on: Bool, at place: CGFloat? = nil) {
         playing = on
         lastPainted = nil
+        let y = place ?? contentOffset.y // before the page changes its length
         sizeContent()
-        head?.alpha = 1
-        if !on { rest(nil) }
+        var to = max(0, y)
+        if !on {
+            // the end of a song plays further up the page than the page rests
+            to = min(to, restingLimit)
+            paused = (to, y)
+            rest(nil)
+        } else {
+            if carriesOn, let p = paused { to = p.playing }
+            paused = nil
+        }
+        if to != contentOffset.y { contentOffset.y = to }
+    }
+
+    private func placeRows() {
+        for (r, y) in zip(rows, rowY) { r.center = CGPoint(x: margin, y: sheetTop + y) }
     }
 
     /// The furthest the page scrolls when nothing plays.
@@ -324,7 +352,6 @@ final class SheetView: UIScrollView {
         for (i, r) in rows.enumerated() {
             scale(r, 25.0 / 28)
             r.alpha = 1
-            r.show(bar: true)
             r.color(Ink.text)
             r.paint(chord: nil, share: 0, playing: false)
             r.accessibilityHint = r.played ? "Double tap to play from this line" : nil
@@ -340,37 +367,59 @@ final class SheetView: UIScrollView {
     }
 
     /// Playing: the line being played is full size, the next a little smaller, and the rest fade with distance.
+    /// The engine keeps to the line where a chord began. Here the line being sung is marked, even when it carries on with the same chord.
     func paint(_ p: SongPlace) {
-        guard rows.indices.contains(p.row) else { return }
-        let after = rows.indices.filter { $0 > p.row && rows[$0].played }
+        guard rows.indices.contains(p.row), page.rows.count == rows.count else { return }
+        // the page rests on whole points, so a line may stop just short of the reading line
+        let now = page.screen * readAt - page.sheetTop + Double(contentOffset.y) + 0.5
+        let sung = page.rows.lastIndex { $0.played && $0.y <= now } ?? page.rows.firstIndex { $0.played } ?? p.row
+        // before the first chord nothing is lit, unless that chord is on this line
+        let chord = page.chords.lastIndex { $0.at <= now } ?? (page.chords.first?.row == sung ? 0 : nil)
+        // a line without chords of its own is played on the chord before it, so that chord stays lit where it is
+        let chordRow = chord.map { page.chords[$0].row } ?? sung
+        let after = rows.indices.filter { $0 > sung && rows[$0].played }
         let next = after.first
-        if lastPainted?.row != p.row || lastPainted?.playing != true {
+        if lastPainted?.row != sung || lastPainted?.chordRow != chordRow {
             for (i, r) in rows.enumerated() where r.played {
-                scale(r, i == p.row ? 1 : i == next ? 25.0 / 28 : 22.0 / 28)
-                r.show(bar: i == p.row || i == next)
-                r.color(i == p.row ? Ink.text : Ink.lyricNext)
-                if i != p.row { r.paint(chord: nil, share: 0, playing: true) }
+                scale(r, i == sung ? 1 : i == next ? 25.0 / 28 : 22.0 / 28)
+                r.color(i == sung ? Ink.text : Ink.lyricNext)
+                if i != chordRow { r.paint(chord: nil, share: 0, playing: true) }
             }
-            mark(rows[p.row], 1)
-            lastPainted = (p.row, true)
+            mark(rows[sung], 1)
+            lastPainted = (sung, chordRow)
         }
-        rows[p.row].paint(chord: p.chord, share: CGFloat(p.chordShare), playing: true)
-        fade(now: p.row, full: after.dropFirst().first ?? next ?? p.row)
+        if chord == nil { rows[sung].paint(chord: nil, share: 0, playing: true) }
+        if let c = chord, rows.indices.contains(chordRow) {
+            let from = page.chords[c].at
+            let to = c + 1 < page.chords.count ? page.chords[c + 1].at : from + 48
+            rows[chordRow].paint(chord: c, share: CGFloat(max(0, min(1, (now - from) / max(1, to - from)))), playing: true)
+        }
+        fade(now: sung, full: after.dropFirst().first ?? next ?? sung, lit: chordRow)
     }
 
-    private func fade(now: Int, full: Int) {
+    private func fade(now: Int, full: Int, lit: Int) {
         let y0 = contentOffset.y
         let top = rows[now].center.y - y0
         let fullTop = rows[full].center.y - y0
         let screen = bounds.height
         let roof = min(top - 1, max(40, top * 0.25))
-        for r in rows {
+        for (i, r) in rows.enumerated() {
             let y = r.center.y - y0
             if y > screen + 40 || y < -400 { continue }
             var o: CGFloat = 1
             if y < top - 1, r.played { o = max(0, min(1, (y - roof) / max(1, top - roof))) * 0.85 } else if y > fullTop + 1, r.played { o = max(0.12, 1 - (y - fullTop) / max(80, screen - fullTop)) }
+            if i == lit { o = max(o, 0.7) }
             if r.alpha != o { r.alpha = o }
         }
+    }
+
+    /// The line nearest a height on the page, and how far down that line it is, to find the same words after they change size.
+    func spot(at y: CGFloat) -> (row: Int, share: CGFloat)? {
+        guard let i = rows.indices.last(where: { rows[$0].center.y <= y }) else { return nil }
+        return (i, (y - rows[i].center.y) / max(1, rows[i].bounds.height))
+    }
+    func height(of s: (row: Int, share: CGFloat)) -> CGFloat? {
+        rows.indices.contains(s.row) ? rows[s.row].center.y + s.share * rows[s.row].bounds.height : nil
     }
 
     /// The played row under a touch.

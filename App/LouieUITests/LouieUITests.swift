@@ -84,9 +84,17 @@ final class LouieUITests: XCTestCase {
         XCTAssertTrue(chord.waitForExistence(timeout: 8))
         let was = chord.label
         let from = chord.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
-        from.press(forDuration: 0.6, thenDragTo: from.withOffset(CGVector(dx: -150, dy: 30)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        from.press(forDuration: 0.6, thenDragTo: from.withOffset(CGVector(dx: 150, dy: 30)), withVelocity: .slow, thenHoldForDuration: 0.3)
         XCTAssertNotEqual(chord.label, was)
         XCTAssertTrue(chord.label.hasPrefix("F, over "), chord.label)
+        // a second line still moves after the first one has
+        let other = app.descendants(matching: .any)["chord-4-0"].firstMatch
+        let otherWas = other.label
+        let start = other.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
+        start.press(forDuration: 0.6, thenDragTo: start.withOffset(CGVector(dx: 150, dy: 30)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        XCTAssertNotEqual(other.label, otherWas)
+        app.buttons["Undo"].tap()
+        XCTAssertEqual(other.label, otherWas)
         app.buttons["Undo"].tap()
         XCTAssertEqual(chord.label, was)
     }
@@ -98,7 +106,8 @@ final class LouieUITests: XCTestCase {
         app.buttons["tools"].tap()
         let size = app.descendants(matching: .any)["Text size"].firstMatch
         XCTAssertTrue(size.waitForExistence(timeout: 5))
-        XCTAssertNotEqual(size.value as? String, "100%")
+        let percent = Int((size.value as? String ?? "").replacingOccurrences(of: "%", with: "")) ?? 999
+        XCTAssertLessThan(percent, 100)
     }
 
     private var middle: XCUICoordinate { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)) }

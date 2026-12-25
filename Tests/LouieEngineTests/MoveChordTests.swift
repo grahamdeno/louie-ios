@@ -27,3 +27,11 @@ final class MoveChordTests: XCTestCase {
         XCTAssertEqual(p.line, 448, accuracy: 0.001)
     }
 }
+
+final class ShownChordTests: XCTestCase {
+    func testAChordIsNamedAsTheSheetShowsIt() throws {
+        let s = SongSheet(try Json.parse(#"{"body":"G   D\nOver the hill","key":"G","transpose":2,"easier":{"on":true,"capo":0,"subs":{"A":"A7"}}}"#))
+        XCTAssertEqual(s.chords, ["A7", "E"])
+        XCTAssertEqual(["G", "D"].map(s.shown), ["A7", "E"])
+    }
+}

@@ -322,7 +322,7 @@ struct TunerView: View {
                 } else { Button("Listen again") { t.allow() }.buttonStyle(QuietButton()) }
             }
             if t.mode != .chromatic {
-                if t.seen.finished, let p = play { Button { dismiss(); p.go() } label: { Label("Play \(p.title)", systemImage: "play.fill").lineLimit(1) }.buttonStyle(FilledButton()) }
+                if t.seen.finished, let p = play { Button { t.close(); dismiss(); p.go() } label: { Label("Play \(p.title)", systemImage: "play.fill").lineLimit(1) }.buttonStyle(FilledButton()) }
                 if t.seen.finished { Button("Tune again") { t.again() }.buttonStyle(QuietButton()) } else {
                     HStack {
                         Toggle("Guided", isOn: Binding(get: { t.guided }, set: { t.set(guided: $0); store.setting("tunerGuided", .bool($0)) })).fixedSize()

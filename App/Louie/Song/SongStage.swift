@@ -47,6 +47,7 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
         sheet.delegate = self
         sheet.accessibilityIdentifier = "sheet"
         sheet.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
+        sheet.panGestureRecognizer.maximumNumberOfTouches = 1 // two fingers change the size
         sheet.addGestureRecognizer(UIPinchGestureRecognizer(target: self, action: #selector(pinched)))
         let hold = UILongPressGestureRecognizer(target: self, action: #selector(held))
         sheet.addGestureRecognizer(hold)
@@ -65,6 +66,7 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
         playedThrough = false
         hasHero = song.blocks.contains { if case .tab = $0 { return false }; return isPlayedRow($0) } && !chordsOnSheet(song.blocks).isEmpty
         sheet.readShare = hasHero ? 0.56 : readAt
+        sheet.roof = 40
         self.size = Double(size)
         sheet.set(blocks: song.blocks, beats: beatsInBar, size: size)
         if let p = pinchedAt { // the words under the fingers stay under the fingers
@@ -100,6 +102,7 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
         guard !playing, !sheet.rows.isEmpty else { return }
         sheet.layoutIfNeeded()
         playedThrough = false
+        let from = picked // the page may move under it
         sheet.setPlaying(true)
         let m = mover ?? PageMover(page: sheet.page, pace: pace)
         mover = m
@@ -108,7 +111,7 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
         finder.forget()
         let t = now
         let y = Double(sheet.contentOffset.y)
-        let target = m.start(at: t, scrollY: y, countIn: countIn, fromRow: picked)
+        let target = m.start(at: t, scrollY: y, countIn: countIn, fromRow: from)
         playing = true
         finished = false
         quiet = false
@@ -134,8 +137,9 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
     func stop(at y: Double? = nil) {
         guard playing else { return }
         mover?.stop()
+        let shift = sheet.shift
         ended()
-        if let y = y { sheet.setContentOffset(CGPoint(x: 0, y: min(CGFloat(y), sheet.restingLimit)), animated: false) }
+        if let y = y { sheet.setContentOffset(CGPoint(x: 0, y: min(max(0, CGFloat(y) - shift), sheet.restingLimit)), animated: false) }
     }
 
     private func ended() {
@@ -226,14 +230,15 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
 
     /// Two fingers change the size of the words, a tenth at a time.
     @objc private func pinched(_ g: UIPinchGestureRecognizer) {
-        guard !playing else { return }
         switch g.state {
         case .began:
+            guard !playing else { return }
             sizeFrom = size
             let y = g.location(in: sheet).y
             pinchedAt = sheet.spot(at: y).map { ($0.row, $0.share, y - sheet.contentOffset.y) }
             sizing = Int((size * 100).rounded())
         case .changed:
+            guard !playing, sizing != nil else { return }
             let to = (min(1.6, max(0.5, sizeFrom * Double(g.scale))) * 10).rounded() / 10
             if Int((to * 100).rounded()) != sizing { sizing = Int((to * 100).rounded()); tap(); onSize(to) }
         default:
@@ -245,7 +250,7 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
 
     @objc private func held(_ g: UILongPressGestureRecognizer) {
         guard g.state == .began, !playing, let r = sheet.row(at: g.location(in: sheet)) else { return }
-        let withChords = sheet.rows.indices.filter { i in if case .pair = sheet.rows[i].block { return sheet.chords.contains { $0.row == i } }; return false }
+        let withChords = sheet.rows.indices.filter { i in if case .pair = sheet.rows[i].block { return true }; return false }
         guard let n = withChords.firstIndex(of: r) else { return }
         tap(.medium)
         onHold(n)

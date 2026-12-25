@@ -3,15 +3,18 @@ import LouieEngine
 @testable import Louie
 
 /// The page as the phone lays it out, held to the engine's needs.
-private final class Head: UIView { override func sizeThatFits(_ s: CGSize) -> CGSize { CGSize(width: s.width, height: 390) } }
+private final class Head: UIView { override func sizeThatFits(_ s: CGSize) -> CGSize { CGSize(width: s.width, height: tall) }; var tall: CGFloat = 390 }
 
 @MainActor
 final class SheetTests: XCTestCase {
-    private func sheet(_ id: String, width: CGFloat = 393, size: CGFloat = 1) throws -> SheetView {
+    private func sheet(_ id: String, width: CGFloat = 393, size: CGFloat = 1, readShare: Double = readAt, head: CGFloat = 390) throws -> SheetView {
         let b = try CheckedBackup.read(Data(Demo.backup.utf8))
         let song = try XCTUnwrap(b.result.data["songs"]?.arrayValue?.first { $0.songId == id })
         let v = SheetView(frame: CGRect(x: 0, y: 0, width: width, height: 852))
-        v.set(head: Head()) // as on the phone, the song starts below its title and chords
+        let h = Head()
+        h.tall = head
+        v.readShare = readShare
+        v.set(head: h) // as on the phone, the song starts below its title and chords
         v.set(blocks: SongSheet(song).blocks, beats: 4, size: size)
         v.layoutIfNeeded()
         return v
@@ -47,7 +50,11 @@ final class SheetTests: XCTestCase {
 
     /// A whole song on the phone's own layout: every line is lit once, in order, and the page can reach the end.
     func testASongRunsThroughEveryLineInOrder() throws {
-        let v = try sheet("lantern")
+        for (id, size, share, head) in [("lantern", 1, readAt, 390), ("lantern", 1, 0.56, 330), ("susanna", 0.5, 0.56, 300)] as [(String, CGFloat, Double, CGFloat)] { try run(id, size, share, head) }
+    }
+
+    private func run(_ id: String, _ size: CGFloat, _ share: Double, _ head: CGFloat) throws {
+        let v = try sheet(id, size: size, readShare: share, head: head)
         v.setPlaying(true)
         let m = PageMover(page: v.page, pace: SongPace(length: 30))
         var f = PlaceFinder()
@@ -65,6 +72,23 @@ final class SheetTests: XCTestCase {
         }
         XCTAssertEqual(seen, v.page.rows.indices.filter { v.page.rows[$0].played })
         XCTAssertEqual(events, [.started, .played, .finished])
+        XCTAssertGreaterThan(t, 29_000, "and it takes the song's length")
+        v.setPlaying(false)
+        XCTAssertEqual(v.rows[0].center.y, head, accuracy: 1, "and the words go back under the song's name")
+    }
+
+    func testAChordIsShownOverTheWordItBelongsTo() {
+        let l = MoveChordsView.lines("G   C      D\nOver the hill")
+        XCTAssertEqual(l.count, 1)
+        XCTAssertEqual(l[0].words.map { $0.chords.map { $0.name } }, [["G"], ["C"], ["D"]])
+        let moved = MoveChordsView.lines("[C]Up and [Am]over", named: { $0 + "!" })
+        XCTAssertEqual(moved[0].words.map { $0.chords.map { $0.name } }, [["C!"], [], ["Am!"]])
+    }
+
+    func testAWeekCountsEachDay() throws {
+        let c = Clock(now: 1_766_600_000_000, zone: TimeZone(identifier: "UTC")!)
+        let song = try Json.parse("{\"id\":\"a\",\"playLog\":{\"total\":5,\"days\":{\"\(c.dayKey(c.now))\":2,\"\(c.dayKey(c.now - 6 * 86_400_000))\":1,\"2020-01-01\":2}}}")
+        XCTAssertEqual(WeekCard.days([song], c).map { $0.plays }, [1, 0, 0, 0, 0, 0, 2])
     }
 
     func testDrawingAFrameIsQuick() throws {

@@ -10,6 +10,7 @@ struct SongPage: View {
     @StateObject private var stage = SongStage()
     @State private var now: String?
     @State private var opened = false
+    @State private var starting: Task<Void, Never>?
     @State private var tools = false
     @State private var practice = false
     @State private var editing = false
@@ -50,17 +51,17 @@ struct SongPage: View {
         .toolbar(.hidden, for: .tabBar)
         .background(BackSwipe())
         .onAppear(perform: open)
-        .onDisappear { stage.stop() }
+        .onDisappear { starting?.cancel(); stage.stop() }
         .onChange(of: Shown(song, type)) { _, _ in draw() }
         .onChange(of: song) { _, _ in setPace(); drawHead() }
         .onChange(of: store.settings) { _, _ in setPace() }
-        .onChange(of: phase) { _, p in if p == .background { stage.left() } }
+        .onChange(of: phase) { _, p in if p == .background { starting?.cancel(); stage.left() } }
         .alert("No sound right now", isPresented: $stage.refused) { Button("OK") {} } message: { Text(noSound) }
         .sheet(isPresented: $tools) { ToolsSheet(id: id, move: { stage.stop(); tools = false; moving = MovingFrom(id: 0) }, edit: { stage.stop(); tools = false; editing = true }, tune: { stage.stop(); tools = false; tuning = true }) }
         .sheet(isPresented: $practice) { PracticeSheet(id: id) }
         .sheet(isPresented: $editing) { EditSongView(id: id) }
         .fullScreenCover(item: $moving) { MoveChordsView(id: id, start: $0.id) }
-        .fullScreenCover(isPresented: $tuning) { TunerView(tuning: song["tuning"]?.stringValue ?? "standard", play: (song["title"]?.stringValue ?? "Untitled", { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { stage.play() } })) }
+        .fullScreenCover(isPresented: $tuning) { TunerView(tuning: song["tuning"]?.stringValue ?? "standard", play: (song["title"]?.stringValue ?? "Untitled", { tuning = false; startSoon() })) }
     }
 
     /// What decides how the sheet is drawn. Anything else about a song can change without drawing it again.
@@ -75,7 +76,7 @@ struct SongPage: View {
         opened = true
         draw()
         // from the Songbook's Play: let the page arrive, then begin
-        if link.play && first { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { if store.song(id) != nil { stage.play() } } }
+        if link.play && first { startSoon() }
         store.editSong(id) { $0["opened"] = .number(Clock.phone.now) }
         #if DEBUG
         if Demo.flag("-play") { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { stage.play() } }
@@ -86,12 +87,21 @@ struct SongPage: View {
         #endif
     }
 
+    /// Plays once the page has arrived, unless the player has left it or opened something over it.
+    private func startSoon() {
+        starting?.cancel()
+        starting = Task {
+            try? await Task.sleep(for: .seconds(0.6))
+            if !Task.isCancelled, !tools, !practice, !editing, !tuning, moving == nil, store.song(id) != nil { stage.play() }
+        }
+    }
+
     private func draw() {
         guard let song = store.song(id) else { return }
         // only the song's id: holding the page itself here would keep it in memory for good
         stage.onPlayed = { [store, name = id] in store.played(name) }
         stage.onSize = { [store, name = id] v in store.editSong(name) { $0["size"] = .number(v) } }
-        stage.onHold = { n in moving = MovingFrom(id: n) }
+        stage.onHold = { [moving = $moving] n in moving.wrappedValue = MovingFrom(id: n) }
         stage.show(SongSheet(song), size: min(1.6, max(0.5, song["size"]?.numberValue ?? 0.5)), beatsInBar: SongPace(song: song, settings: store.settings).beats)
         drawHead()
         setPace()
@@ -139,7 +149,7 @@ struct SongPage: View {
     /// The large chord. It takes less room when the song's lines are tall, so the line being sung is never covered.
     private var hero: some View {
         let height = stage.sheet.bounds.height
-        let small = height * 0.56 - (topInset + 206) < stage.sheet.tallest - 34
+        let small = height * 0.56 - (topInset + 216) < stage.sheet.tallest + 26
         let bottom = topInset + (small ? 104 : 190)
         stage.sheet.roof = bottom + 6
         return VStack(spacing: 0) {
@@ -161,7 +171,7 @@ struct SongPage: View {
     private func celebration(_ song: Json) -> some View {
         let next = nextSong
         return Celebration(title: song["title"]?.stringValue ?? "", times: playCount(song), next: next.flatMap(store.song)?["title"]?.stringValue,
-                           playNext: { if let n = next { stage.finished = false; now = n; stage.sheet.setContentOffset(.zero, animated: false); draw() } },
+                           playNext: { if let n = next { stage.finished = false; now = n; stage.sheet.setContentOffset(.zero, animated: false); draw(); store.editSong(n) { $0["opened"] = .number(Clock.phone.now) }; startSoon() } },
                            again: { stage.finished = false; stage.sheet.setContentOffset(.zero, animated: false); stage.play() },
                            done: { stage.finished = false; stage.sheet.setContentOffset(.zero, animated: false) })
     }

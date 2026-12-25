@@ -152,7 +152,7 @@ struct SongbookView: View {
     private func hero(_ s: Json) -> some View {
         let title = s["title"]?.stringValue ?? "Untitled"
         let big = type.isAccessibilitySize
-        return Button { typing = false; path.append(SongLink(id: s.songId, play: true)) } label: {
+        return Button { typing = false; if path.isEmpty { path.append(SongLink(id: s.songId, play: true)) } } label: {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Where you left off").font(.label).foregroundStyle(.white.opacity(0.86))
                 Text(title).font(.louie(.title, 28, .title)).foregroundStyle(.white).lineLimit(3).minimumScaleFactor(0.7).multilineTextAlignment(.leading)

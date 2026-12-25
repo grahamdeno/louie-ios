@@ -12,20 +12,24 @@ struct MoveChordsView: View {
     @State private var before: [String] = []
     @State private var drag: Drag?
     @State private var places = Places()
+    @GestureState private var held = false
+    @AccessibilityFocusState private var focus: String?
 
-    struct Drag: Equatable { var line: Int; var nth: Int; var name: String; var word: Int; var at: CGPoint; var from: CGPoint; var moved = false }
+    struct Drag: Equatable { var line: Int; var nth: Int; var name: String; var aim: Int; var word: Int; var at: CGPoint; var from: CGPoint; var moved = false }
 
     /// Where each word is on the screen. Not published: it changes with every scroll.
     @MainActor final class Places { var words: [Int: [Int: CGRect]] = [:] }
 
     struct Word: Identifiable { let id: Int; let text: String; let pos: Int; var chords: [Spot] }
-    struct Spot: Identifiable { let id: Int; let name: String }
+    struct Spot: Identifiable { let id: Int; let name: String; let pos: Int }
     struct Line: Identifiable { let id: Int; let words: [Word] }
 
-    private var body_: String { store.song(id)?["body"]?.stringValue ?? "" }
+    /// The song's text, with each tab as the four spaces the song page draws for it.
+    private var text: String { (store.song(id)?["body"]?.stringValue ?? "").replacingOccurrences(of: "\t", with: "    ") }
 
     var body: some View {
-        let lines = Self.lines(body_)
+        let sheet = SongSheet(store.song(id) ?? .null)
+        let lines = Self.lines(text, named: sheet.shown)
         NavigationStack {
             ScrollViewReader { proxy in
                 ScrollView {
@@ -46,6 +50,8 @@ struct MoveChordsView: View {
             }
         }
         .overlay { if let d = drag { lens(d, lines) } }
+        // a hold that the phone cut short, by a call for one, lets go of the chord
+        .onChange(of: held) { _, on in if !on { DispatchQueue.main.async { if !held { drag = nil } } } }
         .interactiveDismissDisabled(drag != nil)
         .sensoryFeedback(.selection, trigger: drag?.word) { a, b in a != nil && b != nil }
         .sensoryFeedback(.impact(weight: .medium), trigger: drag != nil) { _, on in on }
@@ -87,26 +93,35 @@ struct MoveChordsView: View {
             .contentShape(Rectangle())
             .gesture(
                 LongPressGesture(minimumDuration: 0.22).sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .global))
+                    .updating($held) { v, on, _ in if case .second(true, _) = v { on = true } }
                     .onChanged { v in
                         guard case .second(true, let d) = v, let d = d else { return }
-                        var now = drag ?? Drag(line: l.id, nth: s.id, name: s.name, word: w.id, at: d.location, from: d.location)
+                        if let other = drag, other.line != l.id || other.nth != s.id { return }
+                        var now = drag ?? Drag(line: l.id, nth: s.id, name: s.name, aim: w.id, word: w.id, at: d.location, from: d.location)
                         now.at = d.location
                         // the chord stays put until the finger has clearly moved
                         if hypot(d.location.x - now.from.x, d.location.y - now.from.y) > 12 { now.moved = true }
-                        if now.moved, let near = nearest(l.id, d.location) { now.word = near }
+                        if now.moved, let near = nearest(l.id, d.location), near != now.aim {
+                            now.aim = near
+                            now.word = landing(l, s.id, near)
+                        }
                         drag = now
                     }
-                    .onEnded { _ in drop(l) }
+                    .onEnded { _ in if drag?.line == l.id, drag?.nth == s.id { drop(l) } }
             )
             .accessibilityElement()
+            .accessibilityFocused($focus, equals: "\(l.id)-\(s.id)")
             .accessibilityLabel("\(s.name), over \(w.text)")
             .accessibilityHint("Swipe up or down to move it to another word")
             .accessibilityIdentifier("chord-\(l.id)-\(s.id)")
             .accessibilityAdjustableAction { way in
                 let to = way == .increment ? w.id + 1 : w.id - 1
                 guard l.words.indices.contains(to) else { return }
+                let lands = landing(l, s.id, to)
+                let n = order(l, s.id, to)
                 move(l.id, s.id, l.words[to])
-                UIAccessibility.post(notification: .announcement, argument: "\(s.name), over \(l.words[to].text)")
+                UIAccessibility.post(notification: .announcement, argument: "\(s.name), over \(l.words[lands].text)")
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { focus = "\(l.id)-\(n)" }
             }
     }
 
@@ -144,15 +159,26 @@ struct MoveChordsView: View {
     private func drop(_ l: Line) {
         guard let d = drag else { return }
         drag = nil
-        guard d.moved, let w = l.words.first(where: { $0.id == d.word }), !w.chords.contains(where: { $0.id == d.nth }) else { return }
+        guard d.moved, let w = l.words.first(where: { $0.id == d.aim }), !w.chords.contains(where: { $0.id == d.nth }) else { return }
         move(d.line, d.nth, w)
         tap(.medium)
     }
 
+    /// The chord's number on its line once it has moved to a word.
+    private func order(_ l: Line, _ nth: Int, _ to: Int) -> Int {
+        l.words.flatMap { $0.chords }.filter { $0.id != nth && $0.pos <= l.words[to].pos }.count
+    }
+    /// The word a chord really lands on. Chords can't share a place, so a crowded line may push it along.
+    private func landing(_ l: Line, _ nth: Int, _ to: Int) -> Int {
+        let n = order(l, nth, to)
+        let after = Self.lines(moveChord(text, line: l.id, nth: nth, to: l.words[to].pos)).first { $0.id == l.id }
+        return min(l.words.count - 1, after?.words.first { $0.chords.contains { $0.id == n } }?.id ?? to)
+    }
+
     private func move(_ line: Int, _ nth: Int, _ w: Word) {
-        let was = body_
-        let next = moveChord(was, line: line, nth: nth, to: w.pos)
-        guard next != was else { return }
+        let was = store.song(id)?["body"]?.stringValue ?? ""
+        let next = moveChord(text, line: line, nth: nth, to: w.pos)
+        guard next != text else { return }
         before.append(was)
         save(next)
     }
@@ -164,7 +190,6 @@ struct MoveChordsView: View {
     }
 
     private func save(_ text: String) {
-        places.words = [:]
         store.editSong(id) { s in
             s["body"] = .string(text)
             // chords the player placed are never lined up again by the lyrics lookup
@@ -173,7 +198,7 @@ struct MoveChordsView: View {
     }
 
     /// The song's sung lines that have chords, cut into words. A chord belongs to the word it starts in or after.
-    static func lines(_ body: String) -> [Line] {
+    static func lines(_ body: String, named: (String) -> String = { $0 }) -> [Line] {
         chordModel(body).compactMap { l in
             guard case .lyric(let i, _, _, let text, let chords) = l, !chords.isEmpty else { return nil }
             var words: [Word] = []
@@ -191,8 +216,11 @@ struct MoveChordsView: View {
             guard !words.isEmpty else { return nil }
             let order = chords.enumerated().sorted { ($0.element.pos, $0.offset) < ($1.element.pos, $1.offset) }
             for (n, c) in order.enumerated() {
-                let w = words.lastIndex { $0.pos <= c.element.pos } ?? 0
-                words[w].chords.append(Spot(id: n, name: c.element.chord))
+                var w = words.lastIndex { $0.pos <= c.element.pos } ?? 0
+                // over the gap before a word it is that word's, as the song page draws it
+                let end = words[w].pos + words[w].text.utf16.count
+                if c.element.pos >= end, w + 1 < words.count, words[w + 1].pos - end < 4 { w += 1 }
+                words[w].chords.append(Spot(id: n, name: named(c.element.chord), pos: c.element.pos))
             }
             return Line(id: i, words: words)
         }

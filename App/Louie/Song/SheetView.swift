@@ -217,6 +217,11 @@ final class SheetView: UIScrollView {
     private var laidHeight: CGFloat = 0
     private var sheetTop: CGFloat = 0
     private var natural: CGFloat = 0
+    private var headHeight: CGFloat = 0
+    private var rowY: [CGFloat] = []
+    /// How far the words move down so that the first line starts at a lower reading line.
+    private var lift: CGFloat = 0
+    var shift: CGFloat { playing && readShare > readAt ? lift : 0 }
     private(set) var page = PageLayout(screen: 0, sheetTop: 0, rows: [], chords: [])
     private var lastPainted: (row: Int, playing: Bool)?
     /// Where the reading line sits, as a share of the screen's height.
@@ -282,18 +287,23 @@ final class SheetView: UIScrollView {
         let width = bounds.width - margin * 2
         let h = head.map { ceil($0.sizeThatFits(CGSize(width: bounds.width, height: .greatestFiniteMagnitude)).height) } ?? 0
         head?.frame = CGRect(x: 0, y: 0, width: bounds.width, height: h)
-        sheetTop = h
+        headHeight = h
+        rowY = []
+        sheetTop = h + shift
         var y: CGFloat = 0
         var places: [PageLayout.Row] = []
         for (i, r) in rows.enumerated() {
             var name: String?
             if case .section(let t) = r.block { name = t; if i > 0 { y += 18 } }
             let height = r.lay(width)
-            r.center = CGPoint(x: margin, y: h + y)
+            rowY.append(y)
             places.append(PageLayout.Row(y: Double(y), height: Double(height), played: r.played, section: name))
             y += height + (name != nil ? 6 : r.played ? 26 : 8)
         }
         natural = h + y
+        lift = max(0, bounds.height * readShare - h - CGFloat(places.first { $0.played }?.y ?? 0))
+        sheetTop = h + shift
+        placeRows()
         page = PageLayout(screen: Double(bounds.height), sheetTop: Double(sheetTop), rows: places,
                           chords: chordPlaces(rows: places, chords: chords, along: rows.flatMap { $0.along }))
         page.readShare = readShare
@@ -305,18 +315,37 @@ final class SheetView: UIScrollView {
     /// While a song plays there is room for its last line to reach the reading line.
     private func sizeContent() {
         var bottom = barHeight + 24
-        if playing, let end = page.endScroll { bottom = max(bottom, CGFloat(end) + 60 + bounds.height - natural) }
-        let size = CGSize(width: bounds.width, height: natural + bottom)
+        let tall = natural + shift
+        if playing, let end = page.endScroll { bottom = max(bottom, CGFloat(end) + 60 + bounds.height - tall) }
+        let size = CGSize(width: bounds.width, height: tall + bottom)
         if contentSize != size { contentSize = size }
         page.limit = Double(max(0, size.height - bounds.height))
     }
 
     func setPlaying(_ on: Bool) {
+        let was = shift
         playing = on
         lastPainted = nil
-        sizeContent()
-        head?.alpha = 1
-        if !on { rest(nil) }
+        let by = shift - was
+        // scrolled down, the words stay where they are; at the top they slide to the reading line
+        let y = contentOffset.y
+        let to = by > 0 ? (y > 24 ? y + by : y) : max(0, y + by)
+        func change() {
+            sheetTop = headHeight + shift
+            page.sheetTop = Double(sheetTop)
+            placeRows()
+            sizeContent()
+            if to != y { contentOffset.y = to }
+            head?.alpha = on && readShare > readAt ? 0 : 1
+            if !on { rest(nil) }
+        }
+        if by == 0 || UIAccessibility.isReduceMotionEnabled || window == nil { change() } else {
+            UIView.animate(withDuration: 0.35, delay: 0, options: [.curveEaseInOut, .allowUserInteraction], animations: change)
+        }
+    }
+
+    private func placeRows() {
+        for (r, y) in zip(rows, rowY) { r.center = CGPoint(x: margin, y: sheetTop + y) }
     }
 
     /// The height of the tallest line at full size.

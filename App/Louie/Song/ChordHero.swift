@@ -87,12 +87,14 @@ struct LiveChord: View {
     struct Dot: Identifiable, Equatable { let id: String; let from: Int; let to: Int; let row: Int; let finger: Int }
 
     /// The fingers of a chord, named so that the same finger can be followed from one chord to the next.
-    static func dots(_ s: Shape) -> [Dot] {
+    static func dots(_ s: LouieEngine.Shape) -> [Dot] {
         var out: [Dot] = []
         var used: [Int: Int] = [:]
         if let b = s.barre {
-            let f = (min(b.from, b.to)...max(b.from, b.to)).compactMap { s.frets.indices.contains($0) && s.frets[$0] == b.fret ? s.fingers[$0] : nil }.first ?? 1
-            out.append(Dot(id: "finger \(f)", from: min(b.from, b.to), to: max(b.from, b.to), row: b.fret - s.base, finger: f))
+            let low = min(b.from, b.to), high = max(b.from, b.to)
+            var f = 1
+            for i in low...high where s.frets.indices.contains(i) && s.frets[i] == b.fret { f = s.fingers[i]; break }
+            out.append(Dot(id: "finger \(f)", from: low, to: high, row: b.fret - s.base, finger: f))
             used[f] = 1
         }
         for i in s.frets.indices where s.frets[i] > 0 {
@@ -103,6 +105,16 @@ struct LiveChord: View {
             out.append(Dot(id: n == 0 && f > 0 ? "finger \(f)" : "string \(i)", from: i, to: i, row: s.frets[i] - s.base, finger: f))
         }
         return out
+    }
+
+    private func spread(_ d: Dot, _ dx: CGFloat) -> CGFloat { dx * CGFloat(d.to - d.from) }
+    private func middle(_ d: Dot, _ left: CGFloat, _ top: CGFloat, _ dx: CGFloat, _ dy: CGFloat) -> CGPoint {
+        CGPoint(x: left + dx * CGFloat(d.from + d.to) / 2, y: top + dy * (CGFloat(d.row) + 0.5))
+    }
+    private func finger(_ d: Dot, _ r: CGFloat) -> some View {
+        Capsule().fill(Color.tealText).overlay {
+            if d.finger > 0 { Text("\(d.finger)").font(.system(size: r * 1.15, weight: .heavy)).foregroundStyle(Color.onTeal) }
+        }
     }
 
     var body: some View {
@@ -138,23 +150,22 @@ struct LiveChord: View {
                 if let n = ahead, n.base == shape?.base {
                     ForEach(Self.dots(n)) { d in
                         Capsule().strokeBorder(Color.soon, lineWidth: 2.5)
-                            .frame(width: r * 2 + 5 + dx * CGFloat(d.to - d.from), height: r * 2 + 5)
-                            .position(x: left + dx * CGFloat(d.from + d.to) / 2, y: top + dy * (CGFloat(d.row) + 0.5))
+                            .frame(width: spread(d, dx) + r * 2 + 5, height: r * 2 + 5)
+                            .position(middle(d, left, top, dx, dy))
                     }
-                    .transition(.opacity)
+                    .transition(calm ? .identity : .opacity)
                 }
                 if let s = shape {
                     ForEach(Self.dots(s)) { d in
-                        Capsule().fill(Color.tealText)
-                            .overlay { if d.finger > 0 { Text("\(d.finger)").font(.system(size: r * 1.15, weight: .heavy)).foregroundStyle(Color.onTeal) } }
-                            .frame(width: r * 2 + dx * CGFloat(d.to - d.from), height: r * 2)
-                            .position(x: left + dx * CGFloat(d.from + d.to) / 2, y: top + dy * (CGFloat(d.row) + 0.5))
-                            .transition(calm ? .opacity : .scale(scale: 0.3).combined(with: .opacity))
+                        finger(d, r)
+                            .frame(width: spread(d, dx) + r * 2, height: r * 2)
+                            .position(middle(d, left, top, dx, dy))
+                            .transition(calm ? .identity : .scale(scale: 0.3).combined(with: .opacity))
                     }
                 }
             }
-            .animation(calm ? .easeInOut(duration: 0.15) : .snappy(duration: 0.28), value: name)
-            .animation(.easeInOut(duration: 0.25), value: next)
+            .animation(calm ? nil : .snappy(duration: 0.28), value: name)
+            .animation(calm ? nil : .easeInOut(duration: 0.25), value: next)
         }
         .accessibilityHidden(true)
     }

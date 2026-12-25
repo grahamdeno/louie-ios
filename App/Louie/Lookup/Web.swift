@@ -29,17 +29,20 @@ protocol Web: Sendable {
 
 /// The internet. It keeps no cookies or copies, and follows no redirect, so a key never goes to another address.
 final class Internet: NSObject, Web, URLSessionTaskDelegate {
-    private lazy var session: URLSession = {
+    private let session: URLSession
+
+    override init() {
         let c = URLSessionConfiguration.ephemeral
         c.urlCache = nil
         c.httpShouldSetCookies = false
         c.timeoutIntervalForResource = 400
-        return URLSession(configuration: c, delegate: self, delegateQueue: nil)
-    }()
+        session = URLSession(configuration: c)
+        super.init()
+    }
 
     func send(_ r: URLRequest) async throws -> (Data, HTTPURLResponse) {
         do {
-            let (d, h) = try await session.data(for: r)
+            let (d, h) = try await session.data(for: r, delegate: self)
             guard let http = h as? HTTPURLResponse else { throw LookupProblem.offline }
             return (d, http)
         } catch let e as URLError {
@@ -83,6 +86,12 @@ struct KeyBox {
 }
 
 // MARK: Lyrics
+
+/// Words with one space between them, and no spaces or blank lines at the ends.
+func tidyWords(_ t: String) -> String {
+    t.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n").components(separatedBy: "\n")
+        .map { $0.split { $0.isWhitespace }.joined(separator: " ") }.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+}
 
 /// Where a song's words come from. Louie knows a lyric library only through this, so it can be changed in one place.
 protocol LyricsSource: Sendable {
@@ -155,10 +164,14 @@ struct LRCLIB: LyricsSource {
     }
 
     static func version(_ j: Json) -> LyricsVersion? {
-        let words = j["plainLyrics"]?.stringValue ?? ""
-        guard j["instrumental"] != .bool(true), !words.isEmpty, words.utf8.count < 20_000, let id = j["id"]?.intValue else { return nil }
+        let raw = j["plainLyrics"]?.stringValue ?? ""
+        guard j["instrumental"] != .bool(true), raw.utf8.count < 20_000, let id = j["id"]?.intValue else { return nil }
+        // anyone can add to the library, so names and lines have a limit
+        let words = tidyWords(raw)
+        guard !words.isEmpty, !words.split(separator: "\n").contains(where: { $0.utf8.count > 600 }) else { return nil }
+        func name(_ k: String) -> String { String((j[k]?.stringValue ?? "").prefix(200)) }
         let s = j["duration"]?.numberValue ?? 0
-        return LyricsVersion(id: String(id), track: j["trackName"]?.stringValue ?? "", artist: j["artistName"]?.stringValue ?? "", album: j["albumName"]?.stringValue ?? "",
+        return LyricsVersion(id: String(id), track: name("trackName"), artist: name("artistName"), album: name("albumName"),
                              seconds: s.isFinite ? min(max(0, s), 36_000) : 0, words: words, timed: j["syncedLyrics"]?.stringValue?.isEmpty == false)
     }
 }

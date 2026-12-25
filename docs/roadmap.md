@@ -2,11 +2,12 @@
 
 Follows Graham's playbook (grahamdeno/playbook, version 1.5.0).
 
-## Where things stand (December 24, 2026)
+## Where things stand (December 25, 2026)
 
 - Item 1, the engine, is merged (PR 2).
 - Build 1 is merged (PR 3) and in internal TestFlight as 1.0 (1001).
-- Item 5, the new design, is being built on `build-2-design` with Xcode 27. Next: tests, pictures, review, a merge go, then a test build go.
+- Item 5, the new design, is merged (PR 4) and in internal TestFlight as 1.0 (1002).
+- Item 6, Get the song, is being built on `build-3-lookup`. Next: a merge go, then a test build go.
 
 ## Product specifics
 
@@ -19,7 +20,7 @@ Follows Graham's playbook (grahamdeno/playbook, version 1.5.0).
 
 1. The engine, held to `answers/`.
 2. Build 1: import, Songbook, song page, metronome, tuner, guitar recorder, click-delay test.
-3. Build 2: the new design (item 5). Then Get the song, Apple Music and Tap along.
+3. Build 2: the new design (item 5), then Get the song (item 6), then Apple Music and Tap along.
 4. Build 3: lessons and the game. Waits if build 2 misses 85% on two-chord checks.
 5. App Store, a separate go or no-go.
 
@@ -38,6 +39,7 @@ Follows Graham's playbook (grahamdeno/playbook, version 1.5.0).
 | 2026-12-24 | No large chord above the words, though the art board had one | It took room from the words. The chord to hold is marked over its line instead |
 | 2026-12-24 | The list of fonts leaves the Me screen | The font license asks for its text inside the app, not on a screen |
 | 2026-12-24 | Get the song looks lyrics up on LRCLIB in TestFlight builds, behind one replaceable source, with pasting your own beside it | Graham is the only user now. The source is settled before any App Store submission |
+| 2026-12-25 | Get the song finds the words and the chords. Chords come through the player's own Anthropic key, as in the web app | Words without chords still leave the harder half to find |
 
 **Open:** which lyrics source the App Store version uses (before stage 5). Which Louie goes to the App Store (before stage 5).
 
@@ -98,3 +100,23 @@ As a player, I want the words to fill the page with the chord to hold marked ove
 - Given the Me page, then it shows the plays of the last seven days, and never says what was missed.
 
 **Out of scope:** Tap along with Apple Music, recording yourself as a player's feature, an iPad layout.
+
+### 6. Get the song. Story, approved 2026-12-25
+
+As a player, I want to type a song's name and get its words with the chords over them, so that I can play it without hunting for either.
+
+- Given a name in the Songbook's search, when I tap Get the song, then Louie looks up the words and the chords and shows me the song. Nothing is saved until I tap Add.
+- Given the song is found, then each chord sits over the word where the chord sites have it. When they don't say, the chords are spread as a guess and Louie says so. No line of the words is ever left out.
+- Given a level (Easy, My level, As recorded), when I change it, then the chords are worked out again for it. If that fails, the level I had comes back.
+- Given several recordings, then the studio one closest in length comes first, and I can pick another one's words.
+- Given no words are found, then I can add the chords alone or paste the words, and the chords go over them.
+- Given no chords are found, or I have no key, then I can still have the words alone, and try for the chords again.
+- Given I close the page, then Louie keeps looking, and a bar in the Songbook brings the song back. Another lookup asks before it lets that song go.
+- Given I'm offline, the key is wrong or out of credit, or a service is busy, then Louie says which, and my library hasn't changed.
+- Given my Anthropic key, then it is checked once at no cost, kept in this phone's keychain, sent only to Anthropic, and never in a backup.
+
+**How it's built:** the rules match the web app's in 599 recorded answers (`answers/lookup.json`). The lyric library sits behind one `LyricsSource`; `Lyrics.source` names it, and with none, players paste their own words. The AI answers only with chords, section names and positions, never lyrics.
+
+**Not here yet:** the cover, the recording and a preview from Apple Music; the measured tempo; lining up songs already in the library; keeping a found song after the app is closed.
+
+**Before the App Store:** settle the lyrics source, and answer App Privacy for what Get the song sends.

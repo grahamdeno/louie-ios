@@ -37,11 +37,15 @@ final class LookupTests: XCTestCase {
     }
 
     func testNoLineOfTheWordsIsEverLost() throws {
+        var tried = 0
         for c in try loadAnswers("lookup").cases where c.fn == "placed" {
             let words = try c.args.strAt(1)
-            guard let sheet = c.out.stringValue else { continue }
-            for l in numberLyrics(words).lines { XCTAssertTrue(sheet.contains(l.text), "\(c.id): \(l.text)") }
+            let num = numberLyrics(words)
+            guard let p = cleanPlaced(try c.args.argAt(2), num), let sheet = placedSheet(try c.args.strAt(0), words, p) else { continue }
+            tried += 1
+            for l in num.lines { XCTAssertTrue(sheet.contains(l.text), "\(c.id): \(l.text)") }
         }
+        XCTAssertGreaterThan(tried, 50)
     }
 
     func testStrangeRepliesNeverStopTheApp() {

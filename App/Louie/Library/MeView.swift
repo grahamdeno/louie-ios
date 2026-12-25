@@ -53,7 +53,7 @@ struct MeView: View {
                         Toggle("Count in before a song", isOn: Binding(get: { store.settings["countIn"]?.boolValue ?? true }, set: { store.setting("countIn", .bool($0)) }))
                     }
                     Section("Get the song") {
-                        NavigationLink { KeyForm(finder: finder).navigationTitle("Anthropic key").navigationBarTitleDisplayMode(.inline) } label: { LabeledContent("Anthropic key", value: finder.hasKey ? "Saved" : "None") }
+                        NavigationLink { KeyForm(finder: finder, pushed: true).navigationTitle("Anthropic key").navigationBarTitleDisplayMode(.inline) } label: { LabeledContent("Anthropic key", value: finder.hasKey ? "Saved" : "None") }
                     }
                     if testTools {
                         Section("For testing") {
@@ -66,7 +66,7 @@ struct MeView: View {
                         LabeledContent("Louie", value: version).contentShape(Rectangle())
                             .onTapGesture { versionTaps += 1; if versionTaps >= 5 { versionTaps = 0; testTools = true; tap(.medium) } }
                             .accessibilityIdentifier("version")
-                    } footer: { Text("Your library stays on this phone. Only Get the song sends anything: the song's name, its words and the chords you play go to Anthropic with your key, and the name goes to \(finder.source?.name ?? "no one else").") }
+                    } footer: { Text("Your library stays on this phone. Only Get the song sends anything. \(sentWithKey(finder))") }
                 }
                 .listRowBackground(Color.card)
             }

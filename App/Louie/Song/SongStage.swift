@@ -126,7 +126,7 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
         handled = false
         if let to = target { glide(to: to) }
         if m.countsIn { startBeat(at: t, countIn: true) }
-        UIApplication.shared.isIdleTimerDisabled = true
+        Awake.keep("song", true)
         link?.invalidate()
         let l = CADisplayLink(target: self, selector: #selector(frame))
         l.add(to: .main, forMode: .common)
@@ -153,7 +153,7 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
         playing = false
         quiet = false
         counting = nil
-        UIApplication.shared.isIdleTimerDisabled = false
+        Awake.keep("song", false)
         sheet.setPlaying(false, at: y.map { CGFloat($0) })
     }
 

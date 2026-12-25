@@ -98,7 +98,7 @@ struct SongbookView: View {
             List {
                 Section {
                     head
-                    if store.songs.isEmpty && store.sets.isEmpty { empty } else {
+                    if store.songs.isEmpty && store.sets.isEmpty && words.isEmpty { empty } else {
                         if words.isEmpty, show == .all, let s = leftOff { hero(s) }
                         if words.isEmpty { filters }
                         if show == .sets && words.isEmpty { setRows } else { songRows }
@@ -120,7 +120,7 @@ struct SongbookView: View {
             .confirmationDialog("Let go of \u{201C}\(finder.title)\u{201D}?", isPresented: Binding(get: { instead != nil }, set: { if !$0 { instead = nil } }), titleVisibility: .visible, presenting: instead) { next in
                 Button("Get \u{201C}\(next)\u{201D} instead", role: .destructive) { look(next) }
                 Button("Look at \u{201C}\(finder.title)\u{201D}") { getting = true }
-            } message: { _ in Text("Louie found it, and it isn't in your songs yet.") }
+            } message: { _ in Text(finder.phase == .working ? "Louie is still looking for it." : "Louie found it, and it isn't in your songs yet.") }
             .sheet(isPresented: $adding) { AddSongView(start: words) { id in words = ""; path.append(SongLink(id: id)) } }
             .fullScreenCover(isPresented: $tuning) {
                 TunerView(play: leftOff.map { s in (s["title"]?.stringValue ?? "Untitled", { path.append(SongLink(id: s.songId, play: true)) }) })
@@ -276,7 +276,8 @@ struct SongbookView: View {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty else { return }
         typing = false
-        if finder.query == t && finder.phase != .idle { getting = true } else if finder.phase == .review || finder.phase == .working { instead = t } else { look(t) }
+        let busy = finder.phase == .review || finder.phase == .working
+        if busy && finder.query == t { getting = true } else if busy { instead = t } else { look(t) }
     }
 
     private func look(_ t: String) {

@@ -522,6 +522,7 @@ public struct PlayerLevel: Equatable {
     public var learning: [String]
     /// Changes in their songs that they play least, such as "C to F".
     public var work: [String]
+    public init(plays: [String], learning: [String], work: [String]) { self.plays = plays; self.learning = learning; self.work = work }
 }
 
 private func mostUsed(_ songs: [Json]) -> [String] {

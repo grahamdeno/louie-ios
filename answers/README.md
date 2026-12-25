@@ -18,3 +18,5 @@ The page runs: `node capture-page.mjs <tabs checkout> <output folder>`. It needs
 `page-layout.json` holds the same 12 layouts as `page.json` before they were rounded to a tenth of a point. Rounding alone can move the page by a whole point. The test checks that the two agree.
 
 `move.json` where a dragged chord lands: 159 moves on made-up and public domain lines, from the web app's `moveChordTo`. To make it again: `node capture-move.mjs <tabs checkout> > move.json`.
+
+`lookup.json` Get the song: 599 answers for building a chart, putting it over words, picking a recording's words and reading replies. The words are made up or public domain. To make it again: `TZ=UTC node capture-lookup.mjs <tabs checkout> > lookup.json`.

@@ -15,7 +15,7 @@ struct GetSongView: View {
             Group {
                 switch finder.phase {
                 case .idle: Color.base
-                case .needsKey: KeyForm(finder: finder, saved: { finder.go(chords: true) }, wordsOnly: finder.source == nil ? nil : { finder.go(chords: false) })
+                case .needsKey: KeyForm(finder: finder, saved: { if finder.phase == .needsKey { finder.go(chords: true) } }, wordsOnly: finder.source == nil ? nil : { finder.go(chords: false) })
                 case .working: working
                 case .failed(let why): failed(why)
                 case .review: review
@@ -58,15 +58,11 @@ struct GetSongView: View {
                 }
                 .padding(.horizontal, 16).modifier(Plate(corner: 18))
                 Text("This takes about a minute. You can close this page and use the rest of Louie. Stay in the app until it's done.").font(.sub).foregroundStyle(Color.ink2)
-                Text(finder.chords == .none ? "The song's name goes to \(finder.source?.name ?? "the lyric library")." : disclosure).font(.sub).foregroundStyle(Color.muted)
-                Button("Stop looking") { finder.clear(); dismiss() }.buttonStyle(QuietButton())
+                Text(finder.withChords ? sentWithKey(finder) : "Only the song's name is sent, to \(finder.source?.name ?? "the lyric library").").font(.sub).foregroundStyle(Color.muted)
+                Button("Stop looking") { finder.stop(); if finder.phase == .idle { dismiss() } }.buttonStyle(QuietButton())
             }
             .padding(20)
         }
-    }
-
-    private var disclosure: String {
-        "The song's name\(finder.level == .mine ? ", the chords you play" : "") and its words go to Anthropic with your key, which costs you a few cents." + (finder.source.map { " The name also goes to \($0.name)." } ?? "")
     }
 
     private func step(_ name: String, _ s: SongFinder.Step, last: Bool) -> some View {
@@ -86,7 +82,7 @@ struct GetSongView: View {
         .frame(minHeight: 58)
         .overlay(alignment: .bottom) { if !last { Rectangle().fill(Color.hairline).frame(height: 1) } }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(name), \(s == .working ? "working" : s == .done ? "done" : s == .none ? "nothing found" : "waiting")")
+        .accessibilityLabel("\(name), \(s == .working ? "working" : s == .done ? "done" : s == .none ? (finder.withChords || name == "Finding the words" ? "nothing found" : "not asked for") : "waiting")")
     }
 
     private func failed(_ why: String) -> some View {
@@ -96,10 +92,17 @@ struct GetSongView: View {
                 Text(why).font(.row).foregroundStyle(Color.ink).accessibilityIdentifier("lookup-problem")
                 Button("Try again") { finder.again() }.buttonStyle(FilledButton())
                 Button("Paste the words") { pasted = ""; pasting = true }.buttonStyle(QuietButton())
-                NavigationLink("Change the key") { KeyForm(finder: finder, saved: { finder.go(chords: true) }) }.buttonStyle(QuietButton())
+                keyLink
             }
             .padding(20)
         }
+    }
+
+    private var keyLink: some View {
+        NavigationLink(finder.hasKey ? "Change the key" : "Add a key to get the chords") {
+            KeyForm(finder: finder, saved: { finder.again() }, pushed: true).navigationTitle("Anthropic key").navigationBarTitleDisplayMode(.inline)
+        }
+        .buttonStyle(QuietButton())
     }
 
     // MARK: Looking it over
@@ -114,9 +117,12 @@ struct GetSongView: View {
                         ForEach(ChartLevel.allCases) { Text($0.name).tag($0) }
                     }
                     .pickerStyle(.segmented)
+                    Text("Another level looks the chords up again, which costs the same again.").font(.sub).foregroundStyle(Color.ink2)
                     chordLine(c)
                 }
                 if let n = finder.note { Text(n).font(.sub).foregroundStyle(Color.ink2).accessibilityIdentifier("lookup-note") }
+                if finder.trouble && finder.hasKey && finder.placing != .working { Button("Try again") { finder.again() }.buttonStyle(QuietButton()) }
+                if finder.chart == nil { keyLink }
                 if finder.placing == .working {
                     HStack(spacing: 10) { ProgressView(); Text("Putting each chord over its word").font(.sub).foregroundStyle(Color.ink2) }
                 }
@@ -281,11 +287,21 @@ struct SheetPreview: View {
 
 // MARK: The key
 
+/// What Get the song sends, and what it costs.
+@MainActor
+func sentWithKey(_ finder: SongFinder) -> String {
+    "The song's name and words go to Anthropic with your key. So do the chords you play, are learning and are working on, when the level is My level. Anthropic charges your account, roughly 10 to 30 cents a song." + (finder.source.map { " The song's name and artist also go to \($0.name)." } ?? "")
+}
+
 /// Where the player's Anthropic key goes in.
 struct KeyForm: View {
     @ObservedObject var finder: SongFinder
     var saved: () -> Void = {}
     var wordsOnly: (() -> Void)?
+    /// True when it was opened from another page, which it goes back to.
+    var pushed = false
+    @Environment(\.dismiss) private var dismiss
+    @State private var task: Task<Void, Never>?
     @State private var key = ""
     @State private var checking = false
     @State private var problem: String?
@@ -295,7 +311,7 @@ struct KeyForm: View {
             Section {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Louie finds chords with your key").font(.sheetTitle).foregroundStyle(Color.ink)
-                    Text("Chords are found by Claude, which reads chord sites for you. It runs on your own Anthropic account, and a song costs a few cents.").font(.sub).foregroundStyle(Color.ink2)
+                    Text("Chords are found by Claude, which reads chord sites for you. It runs on your own Anthropic account.").font(.sub).foregroundStyle(Color.ink2)
                 }
                 .padding(.vertical, 6)
             }
@@ -305,7 +321,7 @@ struct KeyForm: View {
                 Button { check() } label: { HStack { Text(checking ? "Checking the key" : "Check and save"); if checking { Spacer(); ProgressView() } }.frame(minHeight: 44) }
                     .disabled(checking || key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 if let p = problem { Text(p).font(.sub).foregroundStyle(Color.bad).accessibilityIdentifier("key-problem") }
-            } header: { Text("Anthropic key") } footer: { Text("The key stays in this phone's keychain. It is sent only to Anthropic, and it is never in a backup.") }
+            } header: { Text("Anthropic key") } footer: { Text("The key stays in this phone's keychain. It is sent only to Anthropic, and it is never in a backup.\n\n\(sentWithKey(finder))") }
             Section {
                 Link("Get a key from Anthropic", destination: URL(string: "https://platform.claude.com/settings/keys")!).frame(minHeight: 44)
                 if let w = wordsOnly { Button("Get only the words, without a key", action: w).frame(minHeight: 44) }
@@ -313,15 +329,19 @@ struct KeyForm: View {
             }
         }
         .scrollContentBackground(.hidden).background(Color.base)
+        .onDisappear { task?.cancel() }
     }
 
     private func check() {
         checking = true
         problem = nil
-        Task {
-            problem = await finder.useKey(in: key)
+        let typed = key
+        task = Task {
+            let wrong = await finder.useKey(in: typed)
             checking = false
-            if problem == nil { key = ""; saved() }
+            if Task.isCancelled { return }
+            problem = wrong
+            if wrong == nil { key = ""; if pushed { dismiss() }; saved() }
         }
     }
 }

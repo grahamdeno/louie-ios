@@ -84,6 +84,97 @@ final class LookupTests: XCTestCase {
         XCTAssertTrue(s["body"]?.stringValue?.contains("the valley so low") == true)
     }
 
+    /// Answers as FakeWeb does, until it is told to fail.
+    private final class Switch: Web, @unchecked Sendable {
+        var good = FakeWeb(), fail = false, slow = false
+        private let lock = NSLock()
+        private var n = 0
+        var asked: Int { lock.withLock { n } }
+        func send(_ r: URLRequest) async throws -> (Data, HTTPURLResponse) {
+            if r.url?.host == "api.anthropic.com" { lock.withLock { n += 1 }; if fail { throw LookupProblem.busy } }
+            if slow { try await Task.sleep(for: .seconds(30)) }
+            return try await good.send(r)
+        }
+    }
+    private func ready() async throws -> (SongFinder, Switch) {
+        let w = Switch()
+        w.good.mode = ""
+        let f = SongFinder(web: w, keys: keys, source: LRCLIB(web: w))
+        f.get("down in the valley", level: .easy, songs: [])
+        try await settle(f)
+        XCTAssertTrue(f.chordsPlaced)
+        return (f, w)
+    }
+
+    func testALevelThatFailsBringsTheOldOneBack() async throws {
+        let (f, w) = try await ready()
+        f.pick("2")
+        try await settle(f)
+        let sheet = f.sheet
+        w.fail = true
+        f.change(.rec)
+        try await settle(f)
+        XCTAssertEqual(f.phase, .review)
+        XCTAssertEqual(f.level, .easy)
+        XCTAssertEqual(f.sheet, sheet)
+        XCTAssertEqual(f.picked, "2", "the recording picked stays")
+        XCTAssertTrue(f.note?.contains("As recorded") == true)
+        w.fail = false
+        f.change(.rec)
+        try await settle(f)
+        XCTAssertEqual(f.level, .rec)
+        XCTAssertEqual(f.picked, "2")
+        w.slow = true
+        f.change(.mine)
+        XCTAssertEqual(f.phase, .working)
+        f.stop()
+        XCTAssertEqual(f.phase, .review)
+        XCTAssertEqual(f.level, .rec)
+        XCTAssertTrue(f.chordsPlaced)
+    }
+
+    func testChordsThatFailCanBeTriedAgainAndTheWordsStay() async throws {
+        let w = Switch()
+        w.good.mode = ""
+        w.fail = true
+        let f = SongFinder(web: w, keys: keys, source: LRCLIB(web: w))
+        f.get("down in the valley", level: .easy, songs: [])
+        try await settle(f)
+        XCTAssertEqual(f.sheet, FakeWeb.words)
+        XCTAssertTrue(f.trouble)
+        w.fail = false
+        f.again()
+        try await settle(f)
+        XCTAssertTrue(f.chordsPlaced)
+        XCTAssertFalse(f.trouble)
+    }
+
+    func testLettingGoStopsTheLookup() async throws {
+        let (f, w) = try await ready()
+        w.slow = true
+        f.get("another", level: .easy, songs: [])
+        f.clear()
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(f.phase, .idle)
+        XCTAssertNil(f.chart)
+        XCTAssertFalse(UIApplication.shared.isIdleTimerDisabled)
+    }
+
+    func testTheKeyIsNotSentOnToAnotherAddress() async throws {
+        let r = URLRequest(url: URL(string: "https://example.com")!)
+        let task = URLSession.shared.dataTask(with: r)
+        let next = await Internet().urlSession(.shared, task: task, willPerformHTTPRedirection: HTTPURLResponse(url: r.url!, statusCode: 302, httpVersion: nil, headerFields: nil)!, newRequest: r)
+        XCTAssertNil(next)
+    }
+
+    func testStrangeLibraryEntriesAreCutDownOrLeftOut() {
+        func v(_ name: String, _ words: String) -> LyricsVersion? { LRCLIB.version(.object(["id": .num(1), "trackName": .string(name), "plainLyrics": .string(words)])) }
+        XCTAssertEqual(v("x", "[a" + String(repeating: " ", count: 15_000) + "b]\r\nla")?.words, "[a b]\nla")
+        XCTAssertNil(v("x", String(repeating: "a", count: 700)))
+        XCTAssertNil(v("x", " \n "))
+        XCTAssertEqual(v(String(repeating: "(", count: 60_000), "la")?.track.count, 200)
+    }
+
     func testOfflineSaysSo() async throws {
         let f = finder("offline")
         f.get("down in the valley", level: .mine, songs: [])

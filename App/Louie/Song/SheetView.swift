@@ -370,7 +370,8 @@ final class SheetView: UIScrollView {
     /// The engine keeps to the line where a chord began. Here the line being sung is marked, even when it carries on with the same chord.
     func paint(_ p: SongPlace) {
         guard rows.indices.contains(p.row), page.rows.count == rows.count else { return }
-        let now = page.screen * readAt - page.sheetTop + Double(contentOffset.y)
+        // the page rests on whole points, so a line may stop just short of the reading line
+        let now = page.screen * readAt - page.sheetTop + Double(contentOffset.y) + 0.5
         let sung = max(p.row, page.rows.lastIndex { $0.played && $0.y <= now } ?? p.row)
         let chord = page.chords.isEmpty ? nil : page.chords.lastIndex { $0.at <= now } ?? 0
         // a line without chords of its own is played on the chord before it, so that chord stays lit where it is

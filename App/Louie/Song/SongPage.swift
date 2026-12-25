@@ -26,16 +26,17 @@ struct SongPage: View {
         ZStack(alignment: .bottom) {
             SheetHost(stage: stage).ignoresSafeArea()
             if let n = stage.counting { counter(n) }
-            plate(song)
-                .padding(.horizontal, 12).padding(.bottom, 6)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { h in stage.sheet.barHeight = h + 30 }
-                // the song fades out behind the bar instead of showing below it
-                .background(alignment: .bottom) {
-                    LinearGradient(colors: [Color.base.opacity(0), Color.base, Color.base], startPoint: .top, endPoint: .bottom)
-                        .ignoresSafeArea(edges: .bottom).frame(height: 84).allowsHitTesting(false)
-                }
-                .opacity(stage.quiet ? 0 : 1).allowsHitTesting(!stage.quiet).accessibilityHidden(stage.quiet)
-            if stage.quiet { SongProgress(model: stage.progress).transition(.opacity) }
+            if stage.quiet { SongProgress(model: stage.progress).transition(.opacity) } else {
+                plate(song)
+                    .padding(.horizontal, 12).padding(.bottom, 6)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { h in stage.sheet.barHeight = h + 30 }
+                    // the song fades out behind the bar instead of showing below it
+                    .background(alignment: .bottom) {
+                        LinearGradient(colors: [Color.base.opacity(0), Color.base, Color.base], startPoint: .top, endPoint: .bottom)
+                            .ignoresSafeArea(edges: .bottom).frame(height: 84).allowsHitTesting(false)
+                    }
+                    .transition(.opacity)
+            }
             if let n = stage.sizing { sizeLabel(n) }
             if stage.finished { celebration(song).transition(.opacity).zIndex(1) }
         }

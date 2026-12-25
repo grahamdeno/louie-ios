@@ -110,7 +110,7 @@ final class LouieUITests: XCTestCase {
     func testAPinchMakesTheWordsSmaller() {
         open(["-demo"], ["LOUIE_SONG": "lantern"])
         XCTAssertTrue(app.buttons["tools"].waitForExistence(timeout: 5))
-        app.pinch(withScale: 0.6, velocity: -1)
+        app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'I walked along'")).firstMatch.pinch(withScale: 0.4, velocity: -1)
         app.buttons["tools"].tap()
         let size = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'Text size' AND value CONTAINS '%'")).firstMatch
         XCTAssertTrue(size.waitForExistence(timeout: 5))

@@ -104,7 +104,8 @@ final class SheetTests: XCTestCase {
         v.setPlaying(true)
         var f = PlaceFinder()
         var seen: [Int] = []
-        for y in stride(from: 0, through: CGFloat(try XCTUnwrap(v.page.endScroll)), by: 2) {
+        let end = CGFloat(try XCTUnwrap(v.page.endScroll))
+        for y in Array(stride(from: 0, to: end, by: 2)) + [end] {
             v.contentOffset.y = y
             v.paint(try XCTUnwrap(f.place(v.page, scrollY: Double(y))))
             let now = try XCTUnwrap(v.lastPainted)

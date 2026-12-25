@@ -41,8 +41,8 @@ final class Recorder: ObservableObject {
                     self?.q.async { guard let self = self, self.keeping else { return }; self.rate = r; self.sound += x }
                 }
             } catch { phase = .trouble("The microphone isn't available right now. Try again."); return }
-            UIApplication.shared.isIdleTimerDisabled = true
-            defer { mic.stop(); UIApplication.shared.isIdleTimerDisabled = false }
+            Awake.keep("recorder", true)
+            defer { mic.stop(); Awake.keep("recorder", false) }
             for n in [3, 2, 1] {
                 phase = .counting(n)
                 tap()

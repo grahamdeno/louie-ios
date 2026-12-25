@@ -2,7 +2,7 @@ import Foundation
 
 /// A JSON value. The engine reads and writes a player's backup as `Json`, so a field it does not know
 /// can be kept and written back unchanged.
-public enum Json: Equatable {
+public enum Json: Equatable, Sendable {
     case null
     case bool(Bool)
     case number(Double)

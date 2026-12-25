@@ -50,16 +50,18 @@ final class LouieUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 1)
         for _ in 0..<10 where app.buttons["play"].exists { Thread.sleep(forTimeInterval: 0.5) }
         XCTAssertFalse(app.buttons["play"].exists, "the controls step aside")
-        let sung = first.frame.minY
+        // The first line may have left the screen by now, so follow one from near the end.
+        let late = app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Your voice is a lantern'")).firstMatch
+        let sung = late.frame.minY
         middle.tap()
         XCTAssertTrue(app.buttons["play"].waitForExistence(timeout: 3))
         XCTAssertEqual(app.buttons["play"].label, "Play")
-        let at = first.frame.minY
+        let at = late.frame.minY
         Thread.sleep(forTimeInterval: 1.5)
-        XCTAssertEqual(first.frame.minY, at, accuracy: 2, "and stays when it stops")
+        XCTAssertEqual(late.frame.minY, at, accuracy: 2, "and stays when it stops")
         app.buttons["play"].tap()
         Thread.sleep(forTimeInterval: 1)
-        XCTAssertLessThan(first.frame.minY, sung + 15, "and carries on from there")
+        XCTAssertLessThan(late.frame.minY, sung + 15, "and carries on from there")
         middle.tap()
         XCTAssertTrue(app.buttons["play"].waitForExistence(timeout: 3))
         app.buttons["back"].tap()
@@ -92,7 +94,7 @@ final class LouieUITests: XCTestCase {
         XCTAssertTrue(chord.waitForExistence(timeout: 8))
         let was = chord.label
         let from = chord.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
-        from.press(forDuration: 0.6, thenDragTo: from.withOffset(CGVector(dx: 150, dy: 30)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        from.press(forDuration: 0.6, thenDragTo: from.withOffset(CGVector(dx: -110, dy: 30)), withVelocity: .slow, thenHoldForDuration: 0.3)
         XCTAssertNotEqual(chord.label, was)
         XCTAssertTrue(chord.label.hasPrefix("F, over "), chord.label)
         // a second line still moves after the first one has
@@ -105,6 +107,55 @@ final class LouieUITests: XCTestCase {
         XCTAssertEqual(other.label, otherWas)
         app.buttons["Undo"].tap()
         XCTAssertEqual(chord.label, was)
+    }
+
+    /// Fill the rest: look, skip, keep, move a chord in every verse, and take each step back.
+    func testFillTheRestThenMoveAChordInEveryVerse() {
+        open(["-demo", "-verses", "-move"], ["LOUIE_SONG": "boats"])
+        let any = app.descendants(matching: .any)
+        XCTAssertTrue(app.buttons["fill-the-rest"].waitForExistence(timeout: 8))
+        XCTAssertFalse(any["chord-10-0"].exists)
+        app.buttons["fill-the-rest"].tap()
+        XCTAssertTrue(app.buttons["fill-1"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["fill-1"].isSelected)
+        XCTAssertFalse(app.buttons["fill-2"].isSelected, "the chorus is shaped differently")
+        XCTAssertTrue(app.buttons["fill-3"].isSelected)
+        app.buttons["show-me"].tap()
+        let new = any["chord-10-0"].firstMatch
+        XCTAssertTrue(new.waitForExistence(timeout: 5))
+        XCTAssertEqual(new.label, "New chord G, over Paper")
+        XCTAssertEqual(app.buttons["keep"].label, "Keep both verses")
+        app.buttons["skip-3"].tap()
+        XCTAssertEqual(app.buttons["keep"].label, "Keep Verse 2")
+        app.buttons["skip-3"].tap()
+        // leaving without keeping saves nothing
+        app.buttons["Cancel"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["show-me"].waitForExistence(timeout: 5))
+        app.buttons["Cancel"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["fill-the-rest"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Undo"].isEnabled)
+        app.buttons["fill-the-rest"].tap()
+        app.buttons["show-me"].tap()
+        XCTAssertTrue(app.buttons["keep"].waitForExistence(timeout: 5))
+        app.buttons["keep"].tap()
+        let second = any["chord-10-1"].firstMatch
+        XCTAssertTrue(second.waitForExistence(timeout: 5))
+        let kept = second.label
+        XCTAssertTrue(kept.hasPrefix("C, over "), kept)
+        // a move in the first verse asks about the others
+        let chord = any["chord-2-1"].firstMatch
+        let from = chord.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
+        from.press(forDuration: 0.6, thenDragTo: from.withOffset(CGVector(dx: -150, dy: 30)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        XCTAssertTrue(app.buttons["move-everywhere"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["move-everywhere"].label, "Every verse")
+        XCTAssertEqual(second.label, kept, "nothing else moves before the answer")
+        app.buttons["move-everywhere"].tap()
+        XCTAssertNotEqual(second.label, kept)
+        app.buttons["Undo"].tap()
+        XCTAssertEqual(second.label, kept)
+        app.buttons["Undo"].tap()
+        XCTAssertFalse(any["chord-10-0"].exists)
+        XCTAssertFalse(app.buttons["Undo"].isEnabled)
     }
 
     func testAPinchMakesTheWordsSmaller() {
@@ -129,6 +180,40 @@ final class LouieUITests: XCTestCase {
         text.typeText("[G]Made up [C]words\n")
         app.buttons["Add"].tap()
         XCTAssertTrue(app.staticTexts["Untitled"].waitForExistence(timeout: 5))
+    }
+
+    private let testKey = "sk-ant-made-up-key-for-tests"
+
+    /// Get the song: ask, close the page while Louie looks, come back, look it over and add it.
+    func testGetASongAndAddIt() {
+        open(["-demo", "-fakeLookup"], ["LOUIE_KEY": testKey])
+        let search = app.textFields["Search or add a song"]
+        search.tap()
+        search.typeText("down in the valley")
+        app.buttons["Get the song"].tap()
+        XCTAssertTrue(app.buttons["Add to my songs"].waitForExistence(timeout: 20))
+        XCTAssertEqual(app.staticTexts["found-title"].label, "Down in the Valley")
+        app.swipeDown(velocity: .fast)
+        if !app.buttons["found-bar"].waitForExistence(timeout: 3) { app.navigationBars.buttons.firstMatch.tap() }
+        let bar = app.buttons["found-bar"]
+        XCTAssertTrue(bar.waitForExistence(timeout: 5), "closing the page keeps the song")
+        bar.tap()
+        app.buttons["Add to my songs"].tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Down in the valley, the valley so low. Chords: G, D7'")).firstMatch.waitForExistence(timeout: 8))
+    }
+
+    func testTheKeyIsAskedForAndCheckedOnce() {
+        open(["-demo", "-fakeLookup"], ["LOUIE_GET": "down_in_the_valley"])
+        let field = app.secureTextFields["key"]
+        XCTAssertTrue(field.waitForExistence(timeout: 8))
+        field.tap()
+        field.typeText("not a key")
+        app.buttons["Check and save"].tap()
+        XCTAssertTrue(app.staticTexts["key-problem"].waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText(" " + testKey)
+        app.buttons["Check and save"].tap()
+        XCTAssertTrue(app.buttons["Add to my songs"].waitForExistence(timeout: 20))
     }
 
     func testTheTunerTunesAllSixStrings() {
@@ -190,7 +275,7 @@ final class LouieUITests: XCTestCase {
     /// Apple's own checks: contrast, small targets, clipped text, missing names.
     func testAccessibilityAudit() throws {
         continueAfterFailure = true
-        for (name, flags, env) in [("songbook", ["-demo"], [:]), ("song", ["-demo"], ["LOUIE_SONG": "susanna"]), ("finished", ["-demo", "-finished"], ["LOUIE_SONG": "susanna"]), ("move", ["-demo", "-move"], ["LOUIE_SONG": "susanna"]), ("rehearse", ["-demo"], ["LOUIE_TAB": "rehearse"]), ("me", ["-demo"], ["LOUIE_TAB": "me"])] as [(String, [String], [String: String])] {
+        for (name, flags, env) in [("songbook", ["-demo"], [:]), ("song", ["-demo"], ["LOUIE_SONG": "susanna"]), ("finished", ["-demo", "-finished"], ["LOUIE_SONG": "susanna"]), ("move", ["-demo", "-move"], ["LOUIE_SONG": "susanna"]), ("fill", ["-demo", "-verses", "-move", "-fill"], ["LOUIE_SONG": "boats"]), ("check", ["-demo", "-verses", "-move", "-check"], ["LOUIE_SONG": "boats"]), ("ask", ["-demo", "-verses", "-move", "-ask"], ["LOUIE_SONG": "boats"]), ("get", ["-demo", "-fakeLookup"], ["LOUIE_GET": "down_in_the_valley", "LOUIE_KEY": testKey]), ("key", ["-demo", "-fakeLookup"], ["LOUIE_GET": "down_in_the_valley"]), ("rehearse", ["-demo"], ["LOUIE_TAB": "rehearse"]), ("me", ["-demo"], ["LOUIE_TAB": "me"])] as [(String, [String], [String: String])] {
             open(flags, env)
             Thread.sleep(forTimeInterval: 1.5)
             try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion, .trait]) { issue in

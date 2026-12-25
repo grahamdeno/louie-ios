@@ -27,6 +27,23 @@ for look in dark light; do
   shot $look large rehearse-$look 4 "LOUIE_TAB=rehearse" "-demo"
   shot $look large me-$look 4 "LOUIE_TAB=me" "-demo -testTools"
 done
+for look in dark light; do
+  shot $look large get-review-$look 7 "LOUIE_GET=down_in_the_valley LOUIE_KEY=sk-ant-made-up-key-for-tests" "-demo -fakeLookup"
+  shot $look large get-key-$look 4 "LOUIE_GET=down_in_the_valley" "-demo -fakeLookup"
+done
+for look in dark light; do
+  shot $look large verses-$look 4 "LOUIE_SONG=boats" "-demo -verses -move"
+  shot $look large fill-$look 5 "LOUIE_SONG=boats" "-demo -verses -move -fill"
+  shot $look large check-$look 6 "LOUIE_SONG=boats" "-demo -verses -move -check"
+  shot $look large ask-$look 5 "LOUIE_SONG=boats" "-demo -verses -move -ask"
+done
+for f in fill check ask; do shot light accessibility-extra-large $f-bigtext 6 "LOUIE_SONG=boats" "-demo -verses -move -$f"; done
+shot light accessibility-extra-large verses-bigtext 5 "LOUIE_SONG=boats" "-demo -verses -move"
+shot dark large get-working-dark 4 "LOUIE_GET=down_in_the_valley LOUIE_LOOKUP=slow LOUIE_KEY=sk-ant-made-up-key-for-tests" "-demo -fakeLookup"
+shot dark large get-words-only-dark 6 "LOUIE_GET=down_in_the_valley LOUIE_LOOKUP=nochords LOUIE_KEY=sk-ant-made-up-key-for-tests" "-demo -fakeLookup"
+shot dark large get-offline-dark 6 "LOUIE_GET=down_in_the_valley LOUIE_LOOKUP=offline LOUIE_KEY=sk-ant-made-up-key-for-tests" "-demo -fakeLookup"
+shot light accessibility-extra-large get-review-bigtext 8 "LOUIE_GET=down_in_the_valley LOUIE_KEY=sk-ant-made-up-key-for-tests" "-demo -fakeLookup"
+shot light accessibility-extra-large get-key-bigtext 5 "LOUIE_GET=down_in_the_valley" "-demo -fakeLookup"
 shot dark large empty-dark 4 "" ""
 shot dark large practice-dark 4 "LOUIE_SONG=lantern" "-demo -practice"
 shot dark large tab-dark 4 "LOUIE_SONG=tab" "-demo"

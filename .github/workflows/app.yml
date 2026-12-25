@@ -42,7 +42,7 @@ jobs:
         timeout-minutes: 15
         run: |
           mkdir -p out
-          xcodebuild build-for-testing -project Louie.xcodeproj -scheme Louie -destination 'generic/platform=iOS Simulator' -derivedDataPath build/dd ONLY_ACTIVE_ARCH=NO ARCHS=$(uname -m) COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO -showBuildTimingSummary > out/build.log 2>&1 \
+          xcodebuild build-for-testing -project Louie.xcodeproj -scheme Louie -destination 'generic/platform=iOS Simulator' -derivedDataPath build/dd ONLY_ACTIVE_ARCH=NO ARCHS=$(uname -m) COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= -showBuildTimingSummary > out/build.log 2>&1 \
             || { grep -E "error:" out/build.log | sort -u | head -40 | while IFS= read -r l; do echo "::error::${l#$PWD/}"; done; exit 1; }
           grep -E "warning:" out/build.log | sort -u | head -20 || true
       - name: Start the iPhone

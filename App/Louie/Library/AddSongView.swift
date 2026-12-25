@@ -123,6 +123,7 @@ struct EditSongView: View {
                 s["loop"] = nil // its line numbers belonged to the old words
                 // the player's own words are never lined up again by the lyrics lookup
                 if s["spots"] != nil || s["ai"] == .string("chart") { s["spots"] = .string("mine") }
+                (s["wordsMissing"], s["wordsTried"]) = (nil, nil) // nor filled in over them
             }
             if let b = Double(bpm), b > 0 { s["bpm"] = .number(min(260, max(30, b.rounded()))) } else { s["bpm"] = nil }
             if beats != 4 || s["beats"] != nil { s["beats"] = .num(beats) }

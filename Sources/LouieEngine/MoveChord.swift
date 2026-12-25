@@ -19,19 +19,34 @@ public func movedChord(_ body: String, line: Int, nth: Int, to pos: Int) -> (bod
     var at = max(0, min(end, pos))
     let taken = Set(spots.enumerated().filter { $0.offset != nth }.map { $0.element.pos })
     if taken.contains(at) {
+        // never inside a letter: an emoji is several units long
+        var inside = Set<Int>(), start = 0
+        for c in f.text { inside.formUnion((start..<start + c.utf16.count).dropFirst()); start += c.utf16.count }
         var right = at + 1, left = at - 1
-        while right <= end && taken.contains(right) { right += 1 }
-        while left >= 0 && taken.contains(left) { left -= 1 }
+        while right <= end && (taken.contains(right) || inside.contains(right)) { right += 1 }
+        while left >= 0 && (taken.contains(left) || inside.contains(left)) { left -= 1 }
         at = right <= end ? right : left >= 0 ? left : at
     }
     if spots[nth].pos == at { return nil }
     spots[nth].pos = at
     let order = spots.enumerated().sorted { ($0.element.pos, $0.offset) < ($1.element.pos, $1.offset) }
-    return (write(body, line, f.chordLine, f.inline, f.text, order.map { $0.element }), order.firstIndex { $0.offset == nth } ?? nth)
+    let out = write(body, line, f.chordLine, f.inline, f.text, order.map { $0.element })
+    guard sungOnly(out) == sungOnly(body) else { return nil }
+    return (out, order.firstIndex { $0.offset == nth } ?? nth)
+}
+
+private func sungOnly(_ body: String) -> [[SungWord]] {
+    chordModel(body).compactMap { if case .lyric(_, _, _, let t, _) = $0 { return sungWords(t) }; return nil }
 }
 
 private func write(_ body: String, _ line: Int, _ chordLine: Int, _ inline: Bool, _ text: String, _ chords: [ChordSpot]) -> String {
     var lines = jsSplit(normalizeNewlines(body), "\n")
+    writeChords(&lines, line: line, chordLine: chordLine, inline: inline, text: text, chords: chords)
+    return lines.joined(separator: "\n")
+}
+
+/// Puts a line's chords into the body's lines: inside the words, or on the row above, which is added when there is none.
+func writeChords(_ lines: inout [String], line: Int, chordLine: Int, inline: Bool, text: String, chords: [ChordSpot]) {
     func pad(_ s: String, _ n: Int) -> String { s + String(repeating: " ", count: max(0, n - jsLen(s))) }
     func trimEnd(_ s: String) -> String { String(s.reversed().drop { $0.isWhitespace }.reversed()) }
     if inline {
@@ -40,11 +55,10 @@ private func write(_ body: String, _ line: Int, _ chordLine: Int, _ inline: Bool
         var from = 0
         for c in chords { s += jsSlice(padded, from, c.pos) + "[\(c.chord)]"; from = c.pos }
         lines[line] = trimEnd(s + jsSlice(padded, from))
-        return lines.joined(separator: "\n")
+        return
     }
     var row = ""
     for c in chords { row = pad(row, max(c.pos, row.isEmpty ? 0 : jsLen(row) + 1)) + c.chord }
     lines[line] = trimEnd(text)
     if chordLine >= 0 { lines[chordLine] = row } else { lines.insert(row, at: line) }
-    return lines.joined(separator: "\n")
 }

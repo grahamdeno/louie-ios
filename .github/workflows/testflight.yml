@@ -69,10 +69,10 @@ jobs:
       - name: Check usage descriptions in the archived app
         run: |
           PLIST="$RUNNER_TEMP/Louie.xcarchive/Products/Applications/Louie.app/Info.plist"
-          for key in NSMicrophoneUsageDescription; do
+          for key in NSMicrophoneUsageDescription NSAppleMusicUsageDescription; do
             /usr/libexec/PlistBuddy -c "Print :$key" "$PLIST" >/dev/null || { echo "::error::$key missing from Info.plist"; exit 1; }
           done
-          echo "::notice::Microphone usage text present"
+          echo "::notice::Microphone and Apple Music usage texts present"
           # iPhone only: UIDeviceFamily must be exactly [1]. An iPad entry makes App Store Connect require iPad screenshots.
           FAM=$(/usr/libexec/PlistBuddy -c "Print :UIDeviceFamily" "$PLIST" | tr -d ' \n')
           [ "$FAM" = "Array{1}" ] || { echo "::error::UIDeviceFamily is $FAM, expected iPhone only"; exit 1; }

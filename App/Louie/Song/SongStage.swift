@@ -5,9 +5,15 @@ import LouieEngine
 @MainActor
 final class SongProgressModel: ObservableObject {
     @Published private(set) var share = 0.0
+    /// The recording's second, when the song plays with one.
+    @Published private(set) var second = 0
     func show(_ s: Double) {
         let t = (s * 500).rounded() / 500
         if t != share { share = t }
+    }
+    func show(second s: Double) {
+        let t = Int(max(0, min(36_000, s.isFinite ? s : 0)))
+        if t != second { second = t }
     }
 }
 
@@ -50,6 +56,99 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
     private var pickedAt: CGFloat = 0
     private let beats = BeatPlayer()
 
+    // MARK: The recording
+
+    struct Recorded { let box: MusicBox; let id: String }
+    /// The recording the song plays with. Nil when it plays to Louie's own beat.
+    private var recorded: Recorded?
+    /// Why the recording couldn't play. The page has stopped, and nothing about the song changed.
+    @Published var musicProblem: MusicProblem?
+    /// Play was tapped and the recording hasn't sounded yet.
+    @Published private(set) var waiting = false
+    /// The player moved the page to where the recording was: marks to keep with the song.
+    var onMarks: ([Mark]) -> Void = { _ in }
+    /// Something lies over the page, such as the tuner.
+    var covered: () -> Bool = { false }
+    private var clock = RecordingClock()
+    private var times: [Double?] = []
+    private var stillSince: Double?
+    /// The recording was just moved, and may need a while to load the new place.
+    private var movedAt = -1e9
+    private var quieted = -1e9
+    /// The recording plays on under the celebration.
+    private var ringing = false
+    private var watch: Task<Void, Never>?
+    private var starting: Task<Void, Never>?
+    private var run = 0
+
+    /// Which recording the song plays with, and when its chords come. Changing it while the song plays stops the song.
+    func set(recording r: Recorded?, chordTimes t: [Double?]) {
+        times = t
+        if r?.id == recorded?.id && (r == nil) == (recorded == nil) { return }
+        if playing { stop() }
+        // the old recording leaves the lock screen, so nothing can start it without its page
+        recorded?.box.stop()
+        recorded = r
+        ringing = false
+        watch?.cancel()
+        watch = r == nil ? nil : Task { [weak self] in
+            while !Task.isCancelled {
+                let before = ContinuousClock.now
+                try? await Task.sleep(for: .milliseconds(300))
+                guard let self, !Task.isCancelled else { return }
+                // the app was asleep and is only just coming back: look again once it has settled
+                if ContinuousClock.now - before > .seconds(1.5) { continue }
+                self.join()
+            }
+        }
+        showSecond()
+    }
+
+    /// The recording was started from the lock screen, the headphones or after a call: the page goes with it.
+    private func join() {
+        // the player may need a moment to fall quiet after Louie pauses it
+        guard !playing, let r = recorded, r.box.loaded == r.id, r.box.state == .playing, !ringing, now - quieted > 1200 else { return }
+        if covered() { hold(r); return }
+        switch UIApplication.shared.applicationState {
+        case .active: play(joining: true)
+        case .background: hold(r)
+        default: break // Control Center is over the page: it joins once that is gone
+        }
+    }
+
+    /// The song's page is closed.
+    func close() {
+        stop()
+        set(recording: nil, chordTimes: [])
+    }
+    deinit { watch?.cancel() }
+
+    /// Lets the last notes ring under the celebration, until the player moves on.
+    func hush() { if let r = recorded { hold(r) } }
+
+    private func hold(_ r: Recorded) {
+        ringing = false
+        quieted = now
+        r.box.pause()
+    }
+
+    /// For tests: Louie's own beat is sounding.
+    var beating: Bool { beats.running }
+
+    /// While the page rests, the second the recording would start from.
+    private func showSecond() {
+        guard recorded != nil, !playing, !sheet.rows.isEmpty else { return }
+        let m = mover ?? PageMover(page: sheet.page, pace: pace)
+        progress.show(second: startSecond(m, picked.map { sheet.page.scroll(toRow: $0) } ?? sheet.playingOffset))
+    }
+
+    /// Where the recording starts for a place on the page. After a pause it is where it stopped.
+    private func startSecond(_ m: PageMover, _ y: Double) -> Double {
+        let at = m.recordingSecond(forScroll: y) ?? 0
+        if let r = recorded, r.box.loaded == r.id, r.box.state == .still, abs(r.box.second - at) < 1.5 { return r.box.second }
+        return at
+    }
+
     override init() {
         super.init()
         sheet.delegate = self
@@ -79,6 +178,7 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
             if let y = sheet.height(of: (p.row, p.share)) { sheet.contentOffset.y = max(0, min(sheet.restingLimit, y - p.y)) }
         }
         mover = nil
+        showSecond()
     }
 
     func set(pace p: SongPace, countIn c: Bool, beat b: BeatSound, volume: Double, dropOut d: Bool) {
@@ -98,12 +198,12 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
 
     private func measured() {
         mover?.page = sheet.page
-        if !playing { sheet.rest(picked) }
+        if !playing { sheet.rest(picked); showSecond() }
     }
 
     func toggle() { playing ? stop() : play() }
 
-    func play() {
+    func play(joining: Bool = false) {
         guard !playing, !sheet.rows.isEmpty else { return }
         sheet.layoutIfNeeded()
         if picked != nil || !sheet.carriesOn { playedThrough = false }
@@ -116,7 +216,7 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
         finder.forget()
         let t = now
         let y = Double(sheet.contentOffset.y)
-        let target = m.start(at: t, scrollY: y, countIn: countIn, fromRow: from)
+        let target = m.start(at: t, scrollY: y, countIn: countIn && recorded == nil, fromRow: from)
         playing = true
         finished = false
         quiet = false
@@ -127,14 +227,47 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
         if let to = target { glide(to: to) }
         if m.countsIn { startBeat(at: t, countIn: true) }
         Awake.keep("song", true)
+        run += 1
+        if let r = recorded {
+            begin(r, at: joining ? r.box.second : startSecond(m, target ?? y))
+        } else { roll() }
+        paint()
+    }
+
+    /// Starts the recording, and the page once it sounds.
+    private func begin(_ r: Recorded, at second: Double) {
+        let mine = run
+        waiting = true
+        ringing = false
+        clock = RecordingClock()
+        stillSince = nil
+        progress.show(second: second)
+        starting = Task { [weak self] in
+            do {
+                try await r.box.allowedOrAsk()
+                try Task.checkCancellation()
+                try await r.box.start(r.id, at: second)
+            } catch {
+                guard let self, self.run == mine, self.playing else { return }
+                self.ended()
+                self.musicProblem = error as? MusicProblem ?? .failed
+                return
+            }
+            guard let self, self.run == mine, self.playing else { return }
+            self.waiting = false
+            self.roll()
+        }
+    }
+
+    private func roll() {
         link?.invalidate()
         let l = CADisplayLink(target: self, selector: #selector(frame))
         l.add(to: .main, forMode: .common)
         link = l
-        paint()
     }
 
     private func startBeat(at t: Double, countIn: Bool) {
+        guard recorded == nil else { return }
         let m = mover
         beats.start(at: t / 1000, beatsInBar: pace.beats, countIn: countIn, sound: beat, dropOut: dropOut, seconds: m?.beatSeconds ?? 0.6)
     }
@@ -145,8 +278,11 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
         ended(at: y)
     }
 
-    private func ended(at y: Double? = nil) {
+    private func ended(at y: Double? = nil, ringOn: Bool = false) {
         beats.stop()
+        starting?.cancel()
+        waiting = false
+        if let r = recorded { if ringOn { ringing = true } else { hold(r) } }
         link?.invalidate()
         link = nil
         gliding = false
@@ -158,7 +294,10 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
     }
 
     /// The app went away: pause where the page was just before.
-    func left() { if playing { stop(at: mover?.placeBeforeLeaving(now: now)) } }
+    func left() {
+        if playing { stop(at: mover?.placeBeforeLeaving(now: now)) }
+        hush()
+    }
 
     private func glide(to y: Double) {
         let at = CGPoint(x: 0, y: min(y, sheet.page.limit))
@@ -170,6 +309,28 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
         guard let m = mover, playing else { return }
         let t = now
         m.page = sheet.page
+        var second: Double?
+        if let r = recorded {
+            switch r.box.state {
+            case .playing:
+                // stuck while it loads: the page waits with it
+                guard let s = clock.read(r.box.second, now: t) else { return }
+                second = s
+                if t - movedAt > 1000 { movedAt = -1e9 }
+            case .ended: second = clock.runOn(now: t)
+            case .still:
+                // a call, the headphones or the lock screen paused it. A skip can look like this for a moment
+                if stillSince == nil {
+                    stillSince = t
+                    // moved from outside the app
+                    if abs(r.box.second - Double(progress.second)) > 3 { movedAt = t }
+                }
+                if let s = stillSince, t - s > (t - movedAt < 5000 ? 4000 : 350) { stop() }
+                return
+            }
+            stillSince = nil
+            if let s = second { progress.show(second: s) }
+        }
         // a finger on the page holds the song where it is
         let hand = sheet.isTracking || sheet.isDragging && !sheet.isDecelerating
         if hand { touched = t }
@@ -180,25 +341,34 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
         if !hand && handled { m.handUp(now: t); handled = false }
         if gliding || sheet.isDecelerating { m.handGliding(now: t) }
         let y = Double(sheet.contentOffset.y)
-        let r = m.tick(now: t, scrollY: y)
+        let r = m.tick(now: t, scrollY: y, clock: second)
         for e in r.events {
             switch e {
             case .count(let n): counting = n; tap(n == 1 ? .medium : .light)
             case .started:
                 counting = nil
                 if !beats.running && beat != .off { startBeat(at: t, countIn: false) }
-                if beat == .off { beats.stop(after: true) }
+                if beat == .off && beats.running { beats.stop(after: true) }
             case .around(let n):
                 pass = n
                 beats.seconds = m.beatSeconds
             case .played: playedThrough = true; onPlayed()
             case .finished:
                 let through = playedThrough
-                ended()
+                ended(ringOn: through)
                 sheet.forgetPause()
                 finished = through
                 return
-            case .seek, .marks: break // recordings come with build 2
+            case .seek(let s):
+                guard let r = recorded else { break }
+                movedAt = t
+                if r.box.state == .playing { r.box.seek(s) } else {
+                    // the recording had ended: start it again from there
+                    link?.invalidate()
+                    run += 1
+                    begin(r, at: s)
+                }
+            case .marks(let m): tap(.medium); onMarks(m)
             }
         }
         if counting != m.counting { counting = m.counting }
@@ -206,11 +376,11 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
         if case .around? = r.events.last { glide(to: r.scrollY) } else if r.scrollY != y && !hand && !gliding && !sheet.isDecelerating {
             sheet.contentOffset.y = CGFloat(r.scrollY)
         }
-        paint()
+        paint(second)
     }
 
-    private func paint() {
-        if let p = finder.place(sheet.page, scrollY: Double(sheet.contentOffset.y)) { sheet.paint(p); progress.show(p.songShare) }
+    private func paint(_ second: Double? = nil) {
+        if let p = finder.place(sheet.page, scrollY: Double(sheet.contentOffset.y)) { sheet.paint(p, second: second, times: times); progress.show(p.songShare) }
     }
 
     /// Scrolling on moves past a picked line; a nudge keeps it.
@@ -218,6 +388,7 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
         let down = s.contentOffset.y > 24
         if scrolled != down { scrolled = down }
         if !playing, picked != nil, abs(s.contentOffset.y - pickedAt) > 40 { picked = nil; sheet.rest(nil) }
+        if !playing { showSecond() }
     }
 
     func scrollViewDidEndScrollingAnimation(_ s: UIScrollView) { gliding = false }
@@ -229,6 +400,7 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
         pickedAt = sheet.contentOffset.y
         tap()
         sheet.rest(picked)
+        showSecond()
     }
 
     /// Two fingers change the size of the words, a tenth at a time.

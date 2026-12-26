@@ -70,6 +70,12 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
     private var clock = RecordingClock()
     private var times: [Double?] = []
     private var stillSince: Double?
+    /// The recording was just moved, and may need a while to load the new place.
+    private var movedAt = -1e9
+    private var quieted = -1e9
+    /// The recording plays on under the celebration.
+    private var ringing = false
+    private var watch: Task<Void, Never>?
     private var starting: Task<Void, Never>?
     private var run = 0
 
@@ -78,28 +84,45 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
         times = t
         if r?.id == recorded?.id && (r == nil) == (recorded == nil) { return }
         if playing { stop() }
-        recorded?.box.onOutsidePlay = nil
+        // the old recording leaves the lock screen, so nothing can start it without its page
+        recorded?.box.stop()
         recorded = r
-        r?.box.onOutsidePlay = { [weak self] in self?.join() }
+        watch?.cancel()
+        watch = r == nil ? nil : Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(300))
+                guard let self else { return }
+                self.join()
+            }
+        }
         showSecond()
     }
 
     /// The recording was started from the lock screen, the headphones or after a call: the page goes with it.
     private func join() {
-        guard !playing, !finished, UIApplication.shared.applicationState == .active, let r = recorded, r.box.loaded == r.id else { recorded?.box.pause(); return }
-        play(joining: true)
+        // the player may need a moment to fall quiet after Louie pauses it
+        guard !playing, !ringing, now - quieted > 1200, let r = recorded, r.box.loaded == r.id, r.box.state == .playing else { return }
+        if UIApplication.shared.applicationState == .active { play(joining: true) } else { quiet(r) }
     }
 
     /// The song's page is closed.
     func close() {
         stop()
-        recorded?.box.onOutsidePlay = nil
-        recorded?.box.stop()
-        recorded = nil
+        set(recording: nil, chordTimes: [])
     }
+    deinit { watch?.cancel() }
 
     /// Lets the last notes ring under the celebration, until the player moves on.
-    func hush() { recorded?.box.pause() }
+    func hush() { if let r = recorded { quiet(r) } }
+
+    private func quiet(_ r: Recorded) {
+        ringing = false
+        quieted = now
+        r.box.pause()
+    }
+
+    /// For tests: Louie's own beat is sounding.
+    var beating: Bool { beats.running }
 
     /// While the page rests, the second the recording would start from.
     private func showSecond() {
@@ -204,6 +227,7 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
     private func begin(_ r: Recorded, at second: Double) {
         let mine = run
         waiting = true
+        ringing = false
         clock = RecordingClock()
         stillSince = nil
         progress.show(second: second)
@@ -213,19 +237,12 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
                 try Task.checkCancellation()
                 try await r.box.start(r.id, at: second)
             } catch {
-                guard let self, self.run == mine, self.playing else {
-                    if self?.playing != true { r.box.pause() }
-                    return
-                }
+                guard let self, self.run == mine, self.playing else { return }
                 self.ended()
                 self.musicProblem = error as? MusicProblem ?? .failed
                 return
             }
-            guard let self, self.run == mine, self.playing else {
-                // stopped while it was starting, and not started again since
-                if self?.playing != true { r.box.pause() }
-                return
-            }
+            guard let self, self.run == mine, self.playing else { return }
             self.waiting = false
             self.roll()
         }
@@ -239,6 +256,7 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
     }
 
     private func startBeat(at t: Double, countIn: Bool) {
+        guard recorded == nil else { return }
         let m = mover
         beats.start(at: t / 1000, beatsInBar: pace.beats, countIn: countIn, sound: beat, dropOut: dropOut, seconds: m?.beatSeconds ?? 0.6)
     }
@@ -253,7 +271,7 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
         beats.stop()
         starting?.cancel()
         waiting = false
-        if !ringOn { recorded?.box.pause() }
+        if let r = recorded { if ringOn { ringing = true } else { quiet(r) } }
         link?.invalidate()
         link = nil
         gliding = false
@@ -267,7 +285,7 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
     /// The app went away: pause where the page was just before.
     func left() {
         if playing { stop(at: mover?.placeBeforeLeaving(now: now)) }
-        recorded?.box.pause()
+        hush()
     }
 
     private func glide(to y: Double) {
@@ -291,7 +309,7 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
             case .still:
                 // a call, the headphones or the lock screen paused it. A skip can look like this for a moment
                 if stillSince == nil { stillSince = t }
-                if let s = stillSince, t - s > 350 { stop() }
+                if let s = stillSince, t - s > (t - movedAt < 5000 ? 4000 : 350) { stop() }
                 return
             }
             stillSince = nil
@@ -325,7 +343,15 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
                 sheet.forgetPause()
                 finished = through
                 return
-            case .seek(let s): recorded?.box.seek(s)
+            case .seek(let s):
+                guard let r = recorded else { break }
+                movedAt = t
+                if r.box.state == .playing { r.box.seek(s) } else {
+                    // the recording had ended: start it again from there
+                    link?.invalidate()
+                    run += 1
+                    begin(r, at: s)
+                }
             case .marks(let m): tap(.medium); onMarks(m)
             }
         }

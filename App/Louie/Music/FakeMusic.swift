@@ -18,7 +18,7 @@ final class FakeMusic: MusicBox {
     private var from = 0.0
     private var since: Double?
     private var cuts = 0
-    var onOutsidePlay: (() -> Void)?
+    private var turn = 0
 
     static let tracks = [
         Track(id: "101", title: "Paper Boats", artist: "Harbour Band", album: "Low Tide", seconds: 62, url: "https://music.apple.com/us/album/low-tide/1?i=101"),
@@ -37,7 +37,11 @@ final class FakeMusic: MusicBox {
         return t
     }
     func start(_ id: String, at second: Double) async throws {
-        try await Task.sleep(for: .seconds(delay))
+        turn += 1
+        let mine = turn
+        // like a player that can't be called back once it has been asked
+        await Task.detached { [delay] in try? await Task.sleep(for: .seconds(delay)) }.value
+        if turn != mine { throw CancellationError() }
         switch mode {
         case "offline": throw MusicProblem.offline
         case "denied": throw MusicProblem.denied
@@ -61,11 +65,12 @@ final class FakeMusic: MusicBox {
         if loaded != nil, exact >= length { return .ended }
         return since == nil ? .still : .playing
     }
-    func pause() { from = exact; since = nil }
+    func pause() { turn += 1; from = exact; since = nil }
     func stop() { pause(); loaded = nil }
-    func seek(_ second: Double) { from = second; if since != nil { since = CACurrentMediaTime() } }
+    /// Like Apple's, it doesn't start again by itself after its end.
+    func seek(_ second: Double) { let over = state == .ended; from = second; since = since == nil || over ? nil : CACurrentMediaTime() }
     func slow(to r: Double) -> Bool { from = exact; if since != nil { since = CACurrentMediaTime() }; rate = r; return true }
     /// As if Play were pressed on the headphones.
-    func pressPlayOutside() { since = CACurrentMediaTime(); onOutsidePlay?() }
+    func pressPlayOutside() { since = CACurrentMediaTime() }
 }
 #endif

@@ -71,6 +71,9 @@ struct RecordingSheet: View {
     @State private var searching = false
     @State private var changing = false
     @State private var turn = 0
+    @State private var losing: Losing?
+    /// What would take the player's own corrections with it.
+    private enum Losing: Identifiable { case off, other(Track); var id: String { if case .other(let t) = self { return t.id }; return "off" } }
 
     var body: some View {
         let song = store.song(id) ?? .null
@@ -81,7 +84,12 @@ struct RecordingSheet: View {
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button(song.recordingId.isEmpty || changing ? "Cancel" : "Done") { dismiss() } } }
         }
         .onDisappear { sample.stop() }
+        .alert("Your corrections will go", isPresented: Binding(get: { losing != nil }, set: { if !$0 { losing = nil } }), presenting: losing) { l in
+            Button("Cancel", role: .cancel) {}
+            Button(l.id == "off" ? "Take it off" : "Use this recording", role: .destructive) { if case .other(let t) = l { link(t) } else { takeOff() } }
+        } message: { _ in Text("You lined this song up with its recording by hand. Those corrections only fit that recording.") }
     }
+    private func corrected(_ song: Json) -> Bool { song["syncs"]?.arrayValue?.isEmpty == false }
 
     // MARK: Picking
 
@@ -136,7 +144,7 @@ struct RecordingSheet: View {
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(t.title), \(t.artist), \(t.album), \(clockText(t.seconds))")
+            .accessibilityLabel([t.title, t.artist, t.album, t.seconds > 0 ? clockText(t.seconds) : ""].filter { !$0.isEmpty }.joined(separator: ", "))
             .accessibilityAddTraits(chosen == t.id ? [.isButton, .isSelected] : .isButton)
             .accessibilityIdentifier("track-\(t.id)")
             if t.sample != nil {
@@ -162,7 +170,7 @@ struct RecordingSheet: View {
             var list = try await recordings.box.search(String(name.prefix(120)))
             if asked.isEmpty { list = rankTracks(list, title: title, artist: artist, seconds: SongPace(song: song, settings: store.settings).length) }
             if Task.isCancelled { return }
-            found = Array(list.prefix(12))
+            found = Array(list.filter { $0.id.allSatisfy { $0.isASCII && $0.isNumber } }.prefix(12))
             chosen = found?.first?.id
             words = name
         } catch {
@@ -172,6 +180,10 @@ struct RecordingSheet: View {
     }
 
     private func use(_ t: Track) {
+        if let s = store.song(id), corrected(s), s.recordingId != t.id { losing = .other(t) } else { link(t) }
+    }
+    private func takeOff() { store.editSong(id) { unlinkRecording(&$0) }; dismiss() }
+    private func link(_ t: Track) {
         store.editSong(id) { linkRecording(&$0, t, settings: store.settings) }
         tap(.medium)
         linked()
@@ -203,7 +215,7 @@ struct RecordingSheet: View {
                 Section {
                     Button("Pick another recording") { changing = true }.frame(minHeight: 44)
                     if fixes > 0 { Button("Clear my \(count(fixes, "correction"))") { store.editSong(id) { $0["syncs"] = nil } }.frame(minHeight: 44) }
-                    Button("Take the recording off this song", role: .destructive) { store.editSong(id) { unlinkRecording(&$0) }; dismiss() }.frame(minHeight: 44)
+                    Button("Take the recording off this song", role: .destructive) { if corrected(song) { losing = .off } else { takeOff() } }.frame(minHeight: 44)
                 }
             }
             .listRowBackground(Color.card)

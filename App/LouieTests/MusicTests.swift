@@ -78,6 +78,7 @@ final class MusicTests: XCTestCase {
         XCTAssertTrue(s.waiting)
         XCTAssertNil(s.counting, "no count-in over a recording")
         await wait(1)
+        XCTAssertFalse(s.beating, "Louie's beat is off, though the player has it on")
         XCTAssertFalse(s.waiting)
         box.seek(22)
         await wait(1.5)
@@ -87,8 +88,8 @@ final class MusicTests: XCTestCase {
         let at = box.second
         await wait(0.5)
         s.play()
-        await wait(0.8)
-        XCTAssertEqual(box.second, at, accuracy: 1.2, "and it carries on from there")
+        await wait(0.5)
+        XCTAssertEqual(box.second, at + 0.1, accuracy: 0.3, "and it carries on from there")
         XCTAssertLessThan(off(), 0.8)
         s.close()
         XCTAssertNil(box.loaded)
@@ -103,8 +104,10 @@ final class MusicTests: XCTestCase {
         await wait(4.4)
         XCTAssertFalse(s.playing, "the call paused the recording, so the page stopped too")
         XCTAssertNil(s.musicProblem)
-        box.pressPlayOutside()
         await wait(0.8)
+        XCTAssertFalse(s.playing, "and it stays stopped")
+        box.pressPlayOutside()
+        await wait(1)
         XCTAssertTrue(s.playing)
         s.close()
     }
@@ -125,6 +128,55 @@ final class MusicTests: XCTestCase {
         await wait(0.9)
         XCTAssertTrue(s.playing)
         XCTAssertEqual(box.state, .playing)
+        s.close()
+    }
+
+    func testALinkTakenAwayLeavesNothingToPlay() async {
+        link()
+        let box = FakeMusic()
+        let s = stage(box)
+        s.play()
+        await wait(0.8)
+        XCTAssertTrue(s.playing)
+        s.set(recording: nil, chordTimes: [])
+        XCTAssertFalse(s.playing)
+        XCTAssertNil(box.loaded, "the lock screen can't start it any more")
+        // leaving the page while the recording is starting
+        let t = stage(box)
+        t.play()
+        t.close()
+        await wait(0.8)
+        XCTAssertNil(box.loaded)
+        XCTAssertNotEqual(box.state, .playing)
+    }
+
+    func testLeavingTheAppPausesTheRecording() async {
+        link()
+        let box = FakeMusic()
+        let s = stage(box)
+        s.play()
+        await wait(0.8)
+        s.left()
+        XCTAssertFalse(s.playing)
+        XCTAssertEqual(box.state, .still)
+        s.close()
+    }
+
+    /// The last part of a song goes around although the recording ends there.
+    func testAPartAtTheEndGoesAround() async {
+        link()
+        await Recordings(box: FakeMusic(), source: LRCLIB(web: FakeWeb())).learnTimes("boats", store)
+        let last = SongSheet(boats).blocks.indices.last { isPlayedRow(SongSheet(boats).blocks[$0]) } ?? 0
+        store.editSong("boats") { $0["loop"] = .object(["a": .num(last), "b": .num(last)]); $0["practice"] = .object(["on": .bool(true)]) }
+        let box = FakeMusic()
+        let s = stage(box)
+        s.play()
+        for _ in 0..<150 where s.pass == 0 { await wait(0.1) }
+        XCTAssertGreaterThan(s.pass, 0)
+        await wait(1.5)
+        XCTAssertTrue(s.playing)
+        XCTAssertEqual(box.state, .playing)
+        XCTAssertEqual(box.second, 55, accuracy: 2.5)
         s.close()
     }
 

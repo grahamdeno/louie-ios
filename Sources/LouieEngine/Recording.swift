@@ -38,7 +38,7 @@ public struct Track: Equatable, Identifiable {
 /// The recordings that are this song, closest in length first, with live takes and covers after the studio one.
 /// When none carries the song's name they are all kept, as the search gave them.
 public func rankTracks(_ list: [Track], title: String, artist: String, seconds: Double) -> [Track] {
-    let all = list.filter { !$0.id.isEmpty }
+    let all = list.filter { digitsRe.test($0.id) }
     let as_ = all.map { LyricsVersion(id: $0.id, track: $0.title, artist: $0.artist, album: $0.album, seconds: $0.seconds, words: "x", timed: false) }
     var order = pickVersions(as_, title: title, artist: artist, seconds: seconds)
     if order.isEmpty { order = pickVersions(as_, title: plainTitle(title), artist: firstArtist(artist), seconds: seconds) }
@@ -57,6 +57,7 @@ public extension Json {
 /// The song takes the recording's length unless the player set one. A link to somewhere else, such as YouTube, is set
 /// aside in `listenWas`.
 public func linkRecording(_ song: inout [String: Json], _ t: Track, settings: Json) {
+    guard digitsRe.test(t.id) else { return }
     if Json.object(song).recordingId != t.id { song["timed"] = nil; song["syncs"] = nil }
     if let old = song["listen"], Json.object(song).recordingId.isEmpty { song["listenWas"] = old }
     var l: [String: Json] = ["url": .string(appleTrackId(t.url) == t.id ? t.url : "https://music.apple.com/us/song/\(t.id)"), "service": .string("Apple Music")]
@@ -157,7 +158,7 @@ public func lineTimes(body: String, lyrics: String?, id: Int?) -> Json {
         last = p.seconds
         at.append(.array([.num(p.row), .number(p.seconds)]))
         let w = (rows[p.line].wordTimes ?? []).prefix(40).map { jsRound($0 * 100) / 100 }
-        if w.count >= 2, zip(w, w.dropFirst()).allSatisfy({ $0 <= $1 }) { words[String(p.row)] = .array(w.map { .number($0) }) }
+        if w.count >= 2, w.allSatisfy({ $0.isFinite && $0 < 36_000 }), zip(w, w.dropFirst()).allSatisfy({ $0 <= $1 }) { words[String(p.row)] = .array(w.map { .number($0) }) }
     }
     guard at.count >= 4 else { return .object(key.merging(["none": .num(1)]) { $1 }) }
     var out = key

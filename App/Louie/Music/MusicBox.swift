@@ -1,5 +1,4 @@
 import Foundation
-import Combine
 import MusicKit
 import Network
 import LouieEngine
@@ -50,7 +49,8 @@ protocol MusicBox: AnyObject {
     func ask() async throws
     func search(_ words: String) async throws -> [Track]
     func find(_ id: String) async throws -> Track
-    /// Plays from a second and comes back once the recording is sounding.
+    /// Plays from a second and comes back once the recording is sounding. A pause, a stop or another start in the
+    /// meantime wins: this one then throws `CancellationError` and leaves nothing sounding.
     func start(_ id: String, at second: Double) async throws
     func pause()
     /// Lets the recording go, so it leaves the lock screen.
@@ -63,8 +63,6 @@ protocol MusicBox: AnyObject {
     var loaded: String? { get }
     /// Slows the recording. False when the phone doesn't take it.
     func slow(to rate: Double) -> Bool
-    /// The recording was started from outside the page, such as from the lock screen or the headphones.
-    var onOutsidePlay: (() -> Void)? { get set }
 }
 
 extension MusicBox {
@@ -80,24 +78,10 @@ final class AppleMusic: MusicBox {
     private(set) var loaded: String?
     private var length = 0.0
     private var lastSecond = 0.0
-    /// Louie asked it to play.
-    private var wanted = false
-    var onOutsidePlay: (() -> Void)?
-    private var watch: Task<Void, Never>?
-
-    /// The player says when anything about it changes, just before it does.
-    private func listenForOutside() {
-        guard watch == nil else { return }
-        let changes = player.state.objectWillChange.values
-        watch = Task { [weak self] in
-            for await _ in changes {
-                try? await Task.sleep(for: .milliseconds(80))
-                guard let self else { return }
-                if self.loaded != nil, !self.wanted, self.player.state.playbackStatus == .playing { self.onOutsidePlay?() }
-            }
-        }
-    }
-    deinit { watch?.cancel() }
+    /// Counts every start, pause and stop, so a slow start knows when it is no longer wanted.
+    private var turn = 0
+    /// The turn of the last pause or stop. While it is the present one, nothing should sound.
+    private var quietTurn = 0
 
     var allowed: Bool { MusicAuthorization.currentStatus == .authorized }
 
@@ -110,6 +94,7 @@ final class AppleMusic: MusicBox {
             var r = MusicCatalogSearchRequest(term: words, types: [Song.self])
             r.limit = 25
             let found = Array(try await r.response().songs)
+            // a few of Apple's ids aren't catalog numbers, and couldn't be linked to
             for s in found { songs[s.id.rawValue] = s }
             return found.map(Self.track)
         } catch { throw await Self.why(error) }
@@ -133,30 +118,34 @@ final class AppleMusic: MusicBox {
     }
 
     func start(_ id: String, at second: Double) async throws {
-        let s = try await song(id)
-        listenForOutside()
+        turn += 1
+        let mine = turn
         do {
+            let s = try await song(id)
+            try still(mine)
             if loaded != id || state == .ended || player.state.playbackStatus == .stopped {
                 let may = try await MusicSubscription.current.canPlayCatalogContent
                 if !may { throw await Self.online() ? MusicProblem.noSubscription : .offline }
+                try still(mine)
                 player.queue = [s]
                 player.state.repeatMode = MusicPlayer.RepeatMode.none
                 player.state.shuffleMode = .off
                 loaded = id
                 length = s.duration ?? 0
                 try await player.prepareToPlay()
+                try still(mine)
             }
-            try Task.checkCancellation()
-            wanted = true
             player.state.playbackRate = 1
             lastSecond = second
             if abs(player.playbackTime - second) > 0.3 { player.playbackTime = second }
             try await player.play()
+            try still(mine)
             // it is sounding once its clock moves
             let from = player.playbackTime
             var tries = 0
             for _ in 0..<400 {
                 try await Task.sleep(for: .milliseconds(30))
+                try still(mine)
                 let t = player.playbackTime
                 guard player.state.playbackStatus == .playing, abs(t - from) > 0.02 else { continue }
                 if abs(t - second) < 1.5 || tries >= 3 { lastSecond = t; return }
@@ -164,17 +153,23 @@ final class AppleMusic: MusicBox {
                 tries += 1
                 player.playbackTime = second
                 try await Task.sleep(for: .milliseconds(200))
+                try still(mine)
             }
             throw MusicProblem.slow
         } catch {
-            // a newer start may already be playing
-            if !(error is CancellationError) { pause() }
+            if turn == mine { pause() } else if !starting { settle() }
             throw await Self.why(error)
         }
     }
 
-    func pause() { wanted = false; if loaded != nil { player.pause() } }
-    func stop() { wanted = false; if loaded != nil { player.stop(); loaded = nil } }
+    /// Louie paused, let go or started again while this start was on its way: the later wish wins.
+    private func still(_ mine: Int) throws { if turn != mine { throw CancellationError() } }
+    private var starting: Bool { turn != quietTurn }
+    /// Makes sure a sound that arrived late is quiet.
+    private func settle() { if loaded == nil { player.stop() } else { player.pause() } }
+
+    func pause() { turn += 1; quietTurn = turn; if loaded != nil { player.pause() } }
+    func stop() { turn += 1; quietTurn = turn; if loaded != nil { loaded = nil; player.stop() } }
     func seek(_ second: Double) { lastSecond = second; player.playbackTime = max(0, second) }
 
     var second: Double {

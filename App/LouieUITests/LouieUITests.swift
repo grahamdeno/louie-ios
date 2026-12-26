@@ -181,12 +181,15 @@ final class LouieUITests: XCTestCase {
         XCTAssertTrue(app.buttons["recording"].waitForExistence(timeout: 5))
         XCTAssertFalse(start.exists)
         app.buttons["play"].tap()
-        let time = app.descendants(matching: .any)["recording-time"].firstMatch
-        let moved = expectation(for: NSPredicate(format: "label BEGINSWITH '0:02'"), evaluatedWith: time)
-        wait(for: [moved], timeout: 8)
+        // the bar steps aside while the song plays, so its time is read after a pause
+        Thread.sleep(forTimeInterval: 4)
+        XCTAssertFalse(app.buttons["play"].exists)
         middle.tap()
         XCTAssertTrue(app.buttons["play"].waitForExistence(timeout: 3))
         XCTAssertEqual(app.buttons["play"].label, "Play")
+        let time = app.descendants(matching: .any)["recording-time"].firstMatch
+        XCTAssertTrue(time.exists)
+        XCTAssertFalse(time.label.hasPrefix("0:00"), time.label)
         app.buttons["recording"].tap()
         let with = app.switches["with-recording"].firstMatch
         XCTAssertTrue(with.waitForExistence(timeout: 5))

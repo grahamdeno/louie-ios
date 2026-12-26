@@ -23,6 +23,7 @@ struct RecordingTime: View {
         .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 2)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(waiting ? "The recording is starting" : "\(clockText(Double(model.second))) of \(clockText(length))")
+        .accessibilityAddTraits(.isStaticText) // it is read, never tapped
         .accessibilityIdentifier("recording-time")
     }
 }

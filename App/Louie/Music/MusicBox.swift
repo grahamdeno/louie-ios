@@ -47,8 +47,8 @@ protocol MusicBox: AnyObject {
     var allowed: Bool { get }
     /// Asks once. Throws `denied` after a no.
     func ask() async throws
-    func search(_ words: String) async throws -> [Track]
-    func find(_ id: String) async throws -> Track
+    func search(_ words: String) async throws -> [LouieEngine.Track]
+    func find(_ id: String) async throws -> LouieEngine.Track
     /// Plays from a second and comes back once the recording is sounding. A pause, a stop or another start in the
     /// meantime wins: this one then throws `CancellationError` and leaves nothing sounding.
     func start(_ id: String, at second: Double) async throws
@@ -89,7 +89,7 @@ final class AppleMusic: MusicBox {
         if await MusicAuthorization.request() != .authorized { throw MusicProblem.denied }
     }
 
-    func search(_ words: String) async throws -> [Track] {
+    func search(_ words: String) async throws -> [LouieEngine.Track] {
         do {
             var r = MusicCatalogSearchRequest(term: words, types: [Song.self])
             r.limit = 25
@@ -100,7 +100,7 @@ final class AppleMusic: MusicBox {
         } catch { throw await Self.why(error) }
     }
 
-    func find(_ id: String) async throws -> Track { Self.track(try await song(id)) }
+    func find(_ id: String) async throws -> LouieEngine.Track { Self.track(try await song(id)) }
 
     private func song(_ id: String) async throws -> Song {
         if let s = songs[id] { return s }
@@ -112,8 +112,8 @@ final class AppleMusic: MusicBox {
         } catch { throw await Self.why(error) }
     }
 
-    private static func track(_ s: Song) -> Track {
-        Track(id: s.id.rawValue, title: s.title, artist: s.artistName, album: s.albumTitle ?? "", seconds: s.duration ?? 0,
+    private static func track(_ s: Song) -> LouieEngine.Track {
+        LouieEngine.Track(id: s.id.rawValue, title: s.title, artist: s.artistName, album: s.albumTitle ?? "", seconds: s.duration ?? 0,
               url: s.url?.absoluteString ?? "", art: s.artwork?.url(width: 600, height: 600)?.absoluteString ?? "", sample: s.previewAssets?.first?.url)
     }
 

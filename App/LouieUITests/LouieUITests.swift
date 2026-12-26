@@ -72,6 +72,9 @@ final class LouieUITests: XCTestCase {
         open()
         app.buttons["song-lantern"].tap()
         app.buttons["play"].tap()
+        // Asking the page questions holds it up, on a slow machine for seconds at a time, and time it was held up isn't
+        // counted as played. So it plays its 30 seconds in peace.
+        Thread.sleep(forTimeInterval: 32)
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Your first time through'")).firstMatch.waitForExistence(timeout: 70))
         app.buttons["celebration-done"].tap()
         XCTAssertTrue(app.buttons["play"].waitForExistence(timeout: 5))

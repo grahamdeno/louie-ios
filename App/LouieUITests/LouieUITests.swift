@@ -169,6 +169,44 @@ final class LouieUITests: XCTestCase {
         XCTAssertLessThan(percent, 100)
     }
 
+    /// Pick the recording once, play with it, and go back to Louie's beat.
+    func testASongPlaysWithItsRecording() {
+        open(["-demo", "-verses", "-fakeMusic"], ["LOUIE_SONG": "boats"])
+        let start = app.buttons["play-with-apple-music"]
+        XCTAssertTrue(start.waitForExistence(timeout: 8))
+        start.tap()
+        XCTAssertTrue(app.buttons["track-101"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["track-101"].isSelected, "the closest in length is first")
+        app.buttons["use-recording"].tap()
+        XCTAssertTrue(app.buttons["recording"].waitForExistence(timeout: 5))
+        XCTAssertFalse(start.exists)
+        app.buttons["play"].tap()
+        let time = app.descendants(matching: .any)["recording-time"].firstMatch
+        let moved = expectation(for: NSPredicate(format: "label BEGINSWITH '0:02'"), evaluatedWith: time)
+        wait(for: [moved], timeout: 8)
+        middle.tap()
+        XCTAssertTrue(app.buttons["play"].waitForExistence(timeout: 3))
+        XCTAssertEqual(app.buttons["play"].label, "Play")
+        app.buttons["recording"].tap()
+        let with = app.switches["with-recording"].firstMatch
+        XCTAssertTrue(with.waitForExistence(timeout: 5))
+        with.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        app.buttons["Done"].tap()
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Song length"].exists)
+    }
+
+    func testWhenTheRecordingCannotPlayTheSongStillDoes() {
+        open(["-demo", "-verses", "-linked", "-fakeMusic"], ["LOUIE_SONG": "boats", "LOUIE_MUSIC": "offline"])
+        XCTAssertTrue(app.buttons["recording"].waitForExistence(timeout: 8))
+        app.buttons["play"].tap()
+        let without = app.buttons["Play without the recording"]
+        XCTAssertTrue(without.waitForExistence(timeout: 5))
+        without.tap()
+        let pause = app.buttons.matching(NSPredicate(format: "identifier == 'play' AND label == 'Pause'")).firstMatch
+        XCTAssertTrue(pause.waitForExistence(timeout: 8))
+    }
+
     private var middle: XCUICoordinate { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)) }
 
     func testAddASongByHand() {
@@ -246,7 +284,7 @@ final class LouieUITests: XCTestCase {
     /// Every page that isn't on the main path opens and comes back.
     func testTheOtherPagesOpen() {
         open(["-demo", "-testTools"], ["LOUIE_TAB": "me"])
-        for (row, title) in [("Guitar recorder", "Take 1 of 42"), ("Click delay", "Start")] {
+        for (row, title) in [("Guitar recorder", "Take 1 of 42"), ("Click delay", "Start"), ("Apple Music timing", "Check my taps")] {
             let b = app.buttons[row]
             if !b.waitForExistence(timeout: 5) || !b.isHittable { app.swipeUp() }
             b.tap()
@@ -275,7 +313,7 @@ final class LouieUITests: XCTestCase {
     /// Apple's own checks: contrast, small targets, clipped text, missing names.
     func testAccessibilityAudit() throws {
         continueAfterFailure = true
-        for (name, flags, env) in [("songbook", ["-demo"], [:]), ("song", ["-demo"], ["LOUIE_SONG": "susanna"]), ("finished", ["-demo", "-finished"], ["LOUIE_SONG": "susanna"]), ("move", ["-demo", "-move"], ["LOUIE_SONG": "susanna"]), ("fill", ["-demo", "-verses", "-move", "-fill"], ["LOUIE_SONG": "boats"]), ("check", ["-demo", "-verses", "-move", "-check"], ["LOUIE_SONG": "boats"]), ("ask", ["-demo", "-verses", "-move", "-ask"], ["LOUIE_SONG": "boats"]), ("get", ["-demo", "-fakeLookup"], ["LOUIE_GET": "down_in_the_valley", "LOUIE_KEY": testKey]), ("key", ["-demo", "-fakeLookup"], ["LOUIE_GET": "down_in_the_valley"]), ("rehearse", ["-demo"], ["LOUIE_TAB": "rehearse"]), ("me", ["-demo"], ["LOUIE_TAB": "me"])] as [(String, [String], [String: String])] {
+        for (name, flags, env) in [("songbook", ["-demo"], [:]), ("song", ["-demo"], ["LOUIE_SONG": "susanna"]), ("finished", ["-demo", "-finished"], ["LOUIE_SONG": "susanna"]), ("move", ["-demo", "-move"], ["LOUIE_SONG": "susanna"]), ("fill", ["-demo", "-verses", "-move", "-fill"], ["LOUIE_SONG": "boats"]), ("check", ["-demo", "-verses", "-move", "-check"], ["LOUIE_SONG": "boats"]), ("ask", ["-demo", "-verses", "-move", "-ask"], ["LOUIE_SONG": "boats"]), ("get", ["-demo", "-fakeLookup"], ["LOUIE_GET": "down_in_the_valley", "LOUIE_KEY": testKey]), ("key", ["-demo", "-fakeLookup"], ["LOUIE_GET": "down_in_the_valley"]), ("recording", ["-demo", "-verses", "-fakeMusic", "-recording"], ["LOUIE_SONG": "boats"]), ("linked", ["-demo", "-verses", "-linked", "-fakeMusic"], ["LOUIE_SONG": "boats"]), ("rehearse", ["-demo"], ["LOUIE_TAB": "rehearse"]), ("me", ["-demo"], ["LOUIE_TAB": "me"])] as [(String, [String], [String: String])] {
             open(flags, env)
             Thread.sleep(forTimeInterval: 1.5)
             try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion, .trait]) { issue in

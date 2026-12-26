@@ -7,6 +7,7 @@ struct ToolsSheet: View {
     let id: String
     let move: () -> Void
     let edit: () -> Void
+    let record: () -> Void
     let tune: () -> Void
 
     var body: some View {
@@ -45,6 +46,7 @@ struct ToolsSheet: View {
                     Section("Song") {
                         if song["format"]?.stringValue != "tab" { Button("Move chords", action: move).frame(minHeight: 44) }
                         Button("Edit words, chords and tempo", action: edit).frame(minHeight: 44)
+                        Button(song.recordingId.isEmpty ? "Play with Apple Music" : "Recording", action: record).frame(minHeight: 44)
                         Button("Tune up", action: tune).frame(minHeight: 44)
                     }
                 }

@@ -59,6 +59,7 @@ struct MeView: View {
                         Section("For testing") {
                             NavigationLink("Guitar recorder") { RecorderView() }
                             NavigationLink("Click delay") { ClickDelayView() }
+                            NavigationLink("Apple Music timing") { MusicTimingView() }
                             Button("Hide this section") { testTools = false }
                         }
                     }
@@ -66,7 +67,7 @@ struct MeView: View {
                         LabeledContent("Louie", value: version).contentShape(Rectangle())
                             .onTapGesture { versionTaps += 1; if versionTaps >= 5 { versionTaps = 0; testTools = true; tap(.medium) } }
                             .accessibilityIdentifier("version")
-                    } footer: { Text("Your library stays on this phone. Only Get the song sends anything. \(sentWithKey(finder))") }
+                    } footer: { Text("Your library stays on this phone. Only Get the song and Apple Music send anything. \(sentWithKey(finder)) For a song you play with Apple Music, its name goes to Apple and to \(finder.source?.name ?? "the lyric library").") }
                 }
                 .listRowBackground(Color.card)
             }

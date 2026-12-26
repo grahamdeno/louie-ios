@@ -319,6 +319,9 @@ final class SheetView: UIScrollView {
     /// Play would carry on from a pause: the player hasn't scrolled away from it.
     var carriesOn: Bool { paused.map { abs(contentOffset.y - $0.rest) < 24 } ?? false }
 
+    /// The scroll that Play would start from.
+    var playingOffset: Double { Double(max(0, carriesOn ? paused?.playing ?? contentOffset.y : contentOffset.y)) }
+
     /// `place` is where the song stopped, when that isn't where the page is now.
     func setPlaying(_ on: Bool, at place: CGFloat? = nil) {
         playing = on
@@ -368,13 +371,20 @@ final class SheetView: UIScrollView {
 
     /// Playing: the line being played is full size, the next a little smaller, and the rest fade with distance.
     /// The engine keeps to the line where a chord began. Here the line being sung is marked, even when it carries on with the same chord.
-    func paint(_ p: SongPlace) {
+    /// With a recording whose lines are timed, `second` and each chord's own time say which chord sounds.
+    func paint(_ p: SongPlace, second: Double? = nil, times: [Double?] = []) {
         guard rows.indices.contains(p.row), page.rows.count == rows.count else { return }
         // the page rests on whole points, so a line may stop just short of the reading line
         let now = page.screen * readAt - page.sheetTop + Double(contentOffset.y) + 0.5
         let sung = page.rows.lastIndex { $0.played && $0.y <= now } ?? page.rows.firstIndex { $0.played } ?? p.row
         // before the first chord nothing is lit, unless that chord is on this line
-        let chord = page.chords.lastIndex { $0.at <= now } ?? (page.chords.first?.row == sung ? 0 : nil)
+        var chord = page.chords.lastIndex { $0.at <= now } ?? (page.chords.first?.row == sung ? 0 : nil)
+        var part: Double?
+        // when the recording and the page are on different lines, such as while a finger moves the page, the page wins
+        if let s = second, times.count == page.chords.count, let byPage = chord, let i = times.lastIndex(where: { ($0 ?? .infinity) <= s }), page.chords[i].row == page.chords[byPage].row {
+            chord = i
+            if i + 1 < times.count, let a = times[i], let b = times[i + 1], b > a { part = min(1, (s - a) / (b - a)) }
+        }
         // a line without chords of its own is played on the chord before it, so that chord stays lit where it is
         let chordRow = chord.map { page.chords[$0].row } ?? sung
         let after = rows.indices.filter { $0 > sung && rows[$0].played }
@@ -392,7 +402,7 @@ final class SheetView: UIScrollView {
         if let c = chord, rows.indices.contains(chordRow) {
             let from = page.chords[c].at
             let to = c + 1 < page.chords.count ? page.chords[c + 1].at : from + 48
-            rows[chordRow].paint(chord: c, share: CGFloat(max(0, min(1, (now - from) / max(1, to - from)))), playing: true)
+            rows[chordRow].paint(chord: c, share: CGFloat(part ?? max(0, min(1, (now - from) / max(1, to - from)))), playing: true)
         }
         fade(now: sung, full: after.dropFirst().first ?? next ?? sung, lit: chordRow)
     }

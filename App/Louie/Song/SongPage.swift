@@ -3,6 +3,7 @@ import LouieEngine
 
 struct SongPage: View {
     @EnvironmentObject private var store: LibraryStore
+    @EnvironmentObject private var recordings: Recordings
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
     @Environment(\.dynamicTypeSize) private var type
@@ -16,6 +17,9 @@ struct SongPage: View {
     @State private var editing = false
     @State private var tuning = false
     @State private var moving: MovingFrom?
+    @State private var picking = false
+    /// The player chose to play without the recording this time.
+    @State private var without = false
     private struct MovingFrom: Identifiable { let id: Int }
     @State private var head: UIHostingController<AnyView>?
 
@@ -54,13 +58,19 @@ struct SongPage: View {
         .toolbar(.hidden, for: .tabBar)
         .background(BackSwipe())
         .onAppear(perform: open)
-        .onDisappear { starting?.cancel(); stage.stop() }
+        .onDisappear { starting?.cancel(); stage.close() }
         .onChange(of: Shown(song, type)) { _, _ in draw() }
         .onChange(of: song) { _, _ in setPace(); drawHead() }
         .onChange(of: store.settings) { _, _ in setPace() }
+        .onChange(of: without) { _, _ in setPace() }
+        .task(id: Recordings.timesKey(song) + (recordings.box.allowed ? "|yes" : "")) { await recordings.learnTimes(id, store) }
+        .sheet(isPresented: $picking) { RecordingSheet(id: id, linked: { without = false; setPace() }) }
+        .sheet(item: $stage.musicProblem) { p in
+            MusicProblemSheet(problem: p, without: { without = true; setPace(); startSoon() }, again: { startSoon() }, pick: { picking = true })
+        }
         .onChange(of: phase) { _, p in if p == .background { starting?.cancel(); stage.left() } }
         .alert("No sound right now", isPresented: $stage.refused) { Button("OK") {} } message: { Text(noSound) }
-        .sheet(isPresented: $tools) { ToolsSheet(id: id, move: { stage.stop(); tools = false; moving = MovingFrom(id: 0) }, edit: { stage.stop(); tools = false; editing = true }, tune: { stage.stop(); tools = false; tuning = true }) }
+        .sheet(isPresented: $tools) { ToolsSheet(id: id, move: { stage.stop(); tools = false; moving = MovingFrom(id: 0) }, edit: { stage.stop(); tools = false; editing = true }, record: { stage.stop(); tools = false; picking = true }, tune: { stage.stop(); tools = false; tuning = true }) }
         .sheet(isPresented: $practice) { PracticeSheet(id: id) }
         .sheet(isPresented: $editing) { EditSongView(id: id) }
         .fullScreenCover(item: $moving) { MoveChordsView(id: id, start: $0.id) }
@@ -85,6 +95,7 @@ struct SongPage: View {
         if Demo.flag("-play") { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { stage.play() } }
         if Demo.flag("-tools") { tools = true }
         if Demo.flag("-move") { moving = MovingFrom(id: 0) }
+        if Demo.flag("-recording") { picking = true }
         if Demo.flag("-finished") { stage.finished = true }
         if Demo.flag("-practice") { practice = true }
         #endif
@@ -95,7 +106,7 @@ struct SongPage: View {
         starting?.cancel()
         starting = Task {
             try? await Task.sleep(for: .seconds(0.6))
-            if !Task.isCancelled, !tools, !practice, !editing, !tuning, moving == nil, store.song(id) != nil { stage.play() }
+            if !Task.isCancelled, !tools, !practice, !editing, !tuning, !picking, moving == nil, store.song(id) != nil { stage.play() }
         }
     }
 
@@ -104,6 +115,7 @@ struct SongPage: View {
         // only the song's id: holding the page itself here would keep it in memory for good
         stage.onPlayed = { [store, name = id] in store.played(name) }
         stage.onSize = { [store, name = id] v in store.editSong(name) { $0["size"] = .number(v) } }
+        stage.onMarks = { [store, name = id] m in store.editSong(name) { $0["syncs"] = m.isEmpty ? nil : .array(m.map { .array($0.map { .number($0) }) }) } }
         stage.onHold = { [moving = $moving] n in moving.wrappedValue = MovingFrom(id: n) }
         stage.show(SongSheet(song), size: min(1.6, max(0.5, song["size"]?.numberValue ?? 0.5)), beatsInBar: SongPace(song: song, settings: store.settings).beats)
         drawHead()
@@ -112,7 +124,7 @@ struct SongPage: View {
 
     private func drawHead() {
         guard let song = store.song(id) else { return }
-        let view = AnyView(SongHead(song: song, back: { [dismiss] in dismiss() }).environmentObject(store))
+        let view = AnyView(SongHead(song: song, back: { [dismiss] in dismiss() }, record: { [picking = $picking, stage] in stage.stop(); picking.wrappedValue = true }).environmentObject(store))
         if let h = head { h.rootView = view } else {
             let h = UIHostingController(rootView: view)
             h.safeAreaRegions = []
@@ -126,8 +138,21 @@ struct SongPage: View {
     private func setPace() {
         guard let song = store.song(id) else { return }
         let s = store.settings
+        if playsRecording(song) {
+            let pace = recordingPace(song, settings: s)
+            let blocks = SongSheet(song).blocks
+            stage.set(pace: pace, countIn: false, beat: .off, volume: 0, dropOut: false)
+            stage.set(recording: .init(box: recordings.box, id: song.recordingId), chordTimes: chordTimes(chordsOnSheet(blocks), blocks, pace.recording?.timed ?? []))
+            return
+        }
+        stage.set(recording: nil, chordTimes: [])
         stage.set(pace: SongPace(song: song, settings: s), countIn: s["countIn"]?.boolValue ?? true, beat: BeatSound(s),
                   volume: s["metroVol"]?.numberValue ?? 0.8, dropOut: s["metroDrop"]?.boolValue == true)
+    }
+
+    /// The recording plays unless the player chose Louie's beat, or practices the song slower than the recording.
+    private func playsRecording(_ song: Json) -> Bool {
+        !song.recordingId.isEmpty && !song.ownBeat && !without && !practicedSlow(song, settings: store.settings)
     }
 
     private func counter(_ n: Int) -> some View {
@@ -156,17 +181,34 @@ struct SongPage: View {
     private func celebration(_ song: Json) -> some View {
         let next = nextSong
         return Celebration(title: song["title"]?.stringValue ?? "", times: playCount(song), next: next.flatMap(store.song)?["title"]?.stringValue,
-                           playNext: { if let n = next { stage.finished = false; now = n; stage.sheet.setContentOffset(.zero, animated: false); draw(); store.editSong(n) { $0["opened"] = .number(Clock.phone.now) }; startSoon() } },
-                           again: { stage.finished = false; stage.sheet.setContentOffset(.zero, animated: false); stage.play() },
-                           done: { stage.finished = false; stage.sheet.setContentOffset(.zero, animated: false) })
+                           playNext: { stage.hush(); if let n = next { without = false; stage.finished = false; now = n; stage.sheet.setContentOffset(.zero, animated: false); draw(); store.editSong(n) { $0["opened"] = .number(Clock.phone.now) }; startSoon() } },
+                           again: { stage.hush(); stage.finished = false; stage.sheet.setContentOffset(.zero, animated: false); stage.play() },
+                           done: { stage.hush(); stage.finished = false; stage.sheet.setContentOffset(.zero, animated: false) })
     }
 
     /// The bar at the bottom: the length, Play, Loop and Tools.
     private func plate(_ song: Json) -> some View {
         let p = SongPace(song: song, settings: store.settings)
-        return HStack(spacing: 0) {
-            Button { tools = true } label: { knob("gauge.with.dots.needle.67percent", clockText(p.length)) }
-                .accessibilityLabel("Song length").accessibilityValue(clockText(p.length))
+        let recording = playsRecording(song)
+        return VStack(spacing: 0) {
+            if recording { RecordingTime(model: stage.progress, length: recordingPace(song, settings: store.settings).recording?.length ?? p.length, waiting: stage.waiting) }
+            controls(song, p, recording)
+        }
+        .buttonStyle(.plain)
+        .padding(.vertical, 6).padding(.horizontal, 6)
+        .modifier(Glass(corner: 28))
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    }
+
+    private func controls(_ song: Json, _ p: SongPace, _ recording: Bool) -> some View {
+        HStack(spacing: 0) {
+            if recording {
+                Button { stage.stop(); picking = true } label: { knob("music.note", "Recording", on: true) }
+                    .accessibilityLabel("Recording, from Apple Music").accessibilityHint("Change it, or play to Louie's own beat").accessibilityIdentifier("recording")
+            } else {
+                Button { tools = true } label: { knob("gauge.with.dots.needle.67percent", clockText(p.length)) }
+                    .accessibilityLabel("Song length").accessibilityValue(clockText(p.length))
+            }
             Button { starting?.cancel(); stage.toggle(); tap(.medium) } label: {
                 Image(systemName: stage.playing ? "pause.fill" : "play.fill").font(.system(size: 24, weight: .bold))
                     .foregroundStyle(Color.onTeal).offset(x: stage.playing ? 0 : 2)
@@ -181,10 +223,6 @@ struct SongPage: View {
                 Button { tools = true } label: { knob("slider.horizontal.3", "Tools") }.accessibilityIdentifier("tools")
             }
         }
-        .buttonStyle(.plain)
-        .padding(.vertical, 6).padding(.horizontal, 6)
-        .modifier(Glass(corner: 28))
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
     private func knob(_ icon: String, _ name: String, on: Bool = false) -> some View {
@@ -201,6 +239,7 @@ private struct SongHead: View {
     @EnvironmentObject private var store: LibraryStore
     let song: Json
     let back: () -> Void
+    let record: () -> Void
 
     private var topInset: CGFloat {
         (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.windows.first?.safeAreaInsets.top ?? 47
@@ -233,6 +272,9 @@ private struct SongHead: View {
                             if next == "got" && s["gotAt"] == nil { s["gotAt"] = .string(isoNow()) }
                         }
                     } label: { chip(statusNames[status] ?? "Mark as learning", dashed: status.isEmpty) }
+                    if song.recordingId.isEmpty || song.ownBeat {
+                        Button(action: record) { chip("Play with Apple Music", dashed: true, icon: "music.note") }.accessibilityIdentifier("play-with-apple-music")
+                    }
                     if !sheet.key.isEmpty { chip("Key \(sheet.key)", dashed: false) }
                     if sheet.capo > 0 { chip("Capo \(sheet.capo)", dashed: false) }
                     if let t = song["tuning"]?.stringValue, t != "standard", let info = tunings[t] { chip(info.name, dashed: false) }
@@ -257,8 +299,8 @@ private struct SongHead: View {
         }
     }
 
-    private func chip(_ t: String, dashed: Bool) -> some View {
-        Text(t).font(.louie(.semibold, 14, .subheadline)).foregroundStyle(dashed ? Color.ink2 : Color.ink)
+    private func chip(_ t: String, dashed: Bool, icon: String? = nil) -> some View {
+        HStack(spacing: 6) { if let icon { Image(systemName: icon) }; Text(t) }.font(.louie(.semibold, 14, .subheadline)).foregroundStyle(dashed ? Color.ink2 : Color.ink)
             .padding(.horizontal, 15).frame(minHeight: 44)
             .background(Color.card, in: Capsule())
             .overlay(Capsule().strokeBorder(Color.hairline, style: StrokeStyle(lineWidth: 1.5, dash: dashed ? [5, 4] : [])))

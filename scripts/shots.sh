@@ -39,6 +39,19 @@ for look in dark light; do
 done
 for f in fill check ask; do shot light accessibility-extra-large $f-bigtext 6 "LOUIE_SONG=boats" "-demo -verses -move -$f"; done
 shot light accessibility-extra-large verses-bigtext 5 "LOUIE_SONG=boats" "-demo -verses -move"
+M="-demo -verses -fakeMusic"
+for look in dark light; do
+  shot $look large pick-$look 5 "LOUIE_SONG=boats" "$M -recording"
+  shot $look large with-$look 5 "LOUIE_SONG=boats" "$M -linked"
+  shot $look large along-$look 17 "LOUIE_SONG=boats" "$M -linked -play"
+  shot $look large nomusic-$look 5 "LOUIE_SONG=boats LOUIE_MUSIC=offline" "$M -linked -play"
+done
+shot dark large recording-dark 5 "LOUIE_SONG=boats" "$M -linked -recording"
+shot dark large unlinked-dark 4 "LOUIE_SONG=boats" "$M"
+shot light accessibility-extra-large pick-bigtext 5 "LOUIE_SONG=boats" "$M -recording"
+shot light accessibility-extra-large with-bigtext 5 "LOUIE_SONG=boats" "$M -linked"
+shot light accessibility-extra-large recording-bigtext 5 "LOUIE_SONG=boats" "$M -linked -recording"
+shot light accessibility-extra-large nomusic-bigtext 6 "LOUIE_SONG=boats LOUIE_MUSIC=nosubscription" "$M -linked -play"
 shot dark large get-working-dark 4 "LOUIE_GET=down_in_the_valley LOUIE_LOOKUP=slow LOUIE_KEY=sk-ant-made-up-key-for-tests" "-demo -fakeLookup"
 shot dark large get-words-only-dark 6 "LOUIE_GET=down_in_the_valley LOUIE_LOOKUP=nochords LOUIE_KEY=sk-ant-made-up-key-for-tests" "-demo -fakeLookup"
 shot dark large get-offline-dark 6 "LOUIE_GET=down_in_the_valley LOUIE_LOOKUP=offline LOUIE_KEY=sk-ant-made-up-key-for-tests" "-demo -fakeLookup"

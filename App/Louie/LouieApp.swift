@@ -5,11 +5,12 @@ import LouieEngine
 struct LouieApp: App {
     @StateObject private var store = LouieApp.openStore()
     @StateObject private var finder = SongFinder.forThisLaunch()
+    @StateObject private var recordings = Recordings.forThisLaunch()
     @Environment(\.scenePhase) private var phase
 
     var body: some Scene {
         WindowGroup {
-            Root().environmentObject(store).environmentObject(finder)
+            Root().environmentObject(store).environmentObject(finder).environmentObject(recordings)
                 .tint(.tealText)
                 .preferredColorScheme(scheme)
         }
@@ -33,6 +34,7 @@ struct LouieApp: App {
             let store = LibraryStore(folder: folder)
             if Demo.on, let b = try? CheckedBackup.read(Data(Demo.backup.utf8)) { _ = store.take(b) }
             if Demo.flag("-verses"), let s = try? Json.parse(Demo.verses) { store.add(s) }
+            if Demo.flag("-linked") { store.editSong("boats") { linkRecording(&$0, FakeMusic.tracks[0], settings: .null) } }
             return store
         }
         #endif

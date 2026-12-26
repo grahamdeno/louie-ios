@@ -101,6 +101,8 @@ protocol LyricsSource: Sendable {
     var page: URL { get }
     /// Every version it has that could be this song. Empty when it has none.
     func find(title: String, artist: String, album: String, seconds: Double) async throws -> [LyricsVersion]
+    /// When each line is sung in one recording.
+    func times(title: String, artist: String, seconds: Double) async throws -> TimedLyrics
 }
 
 enum Lyrics {
@@ -142,7 +144,14 @@ struct LRCLIB: LyricsSource {
     }
 
     private func search(_ q: [(String, String)]) async throws -> [LyricsVersion] {
-        var u = URLComponents(string: "https://lrclib.net/api/search")!
+        guard let list = try await ask("search", q) else { return [] }
+        guard let all = list.arrayValue else { throw LookupProblem.failed(200) }
+        return all.prefix(100).compactMap(Self.version)
+    }
+
+    /// Asks one of the library's pages. Nil when it has nothing there.
+    func ask(_ page: String, _ q: [(String, String)]) async throws -> Json? {
+        var u = URLComponents(string: "https://lrclib.net/api/\(page)")!
         u.queryItems = q.map { URLQueryItem(name: $0.0, value: $0.1) }
         // a plus sign in a title would be read as a space
         u.percentEncodedQuery = u.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
@@ -151,16 +160,16 @@ struct LRCLIB: LyricsSource {
         for turn in 0..<3 {
             try Task.checkCancellation()
             let (d, h) = try await web.send(r)
-            if h.statusCode == 404 { return [] }
+            if h.statusCode == 404 { return nil }
             if h.statusCode == 429 || h.statusCode >= 500, turn < 2 {
                 let wait = Double(h.value(forHTTPHeaderField: "retry-after") ?? "") ?? 1.5
                 try await pause(min(4, max(0.5, wait)))
                 continue
             }
-            guard h.statusCode == 200, d.count < 8_000_000, let list = try? Json.parse(String(decoding: d, as: UTF8.self)).arrayValue else { throw LookupProblem.failed(h.statusCode) }
-            return list.prefix(100).compactMap(Self.version)
+            guard h.statusCode == 200, d.count < 8_000_000, let j = try? Json.parse(String(decoding: d, as: UTF8.self)) else { throw LookupProblem.failed(h.statusCode) }
+            return j
         }
-        return []
+        return nil
     }
 
     static func version(_ j: Json) -> LyricsVersion? {

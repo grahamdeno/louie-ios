@@ -25,6 +25,8 @@ enum PhoneSound {
         try s.setPreferredIOBufferDuration(0.01)
         try s.setActive(true)
     }
+    /// Where the sound goes, such as "Speaker".
+    static var output: String { AVAudioSession.sharedInstance().currentRoute.outputs.first?.portName ?? "?" }
     static func done() { try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation) }
 
     /// A short sound worked out from its shape, at 48,000 samples a second.

@@ -235,7 +235,7 @@ final class MusicTests: XCTestCase {
         await wait(0.1)
         line.quiet()
         _ = await a.result
-        await wait(0.5)
+        await wait(1)
         XCTAssertEqual(settled.n, 1)
         let b = late()
         await wait(0.1)

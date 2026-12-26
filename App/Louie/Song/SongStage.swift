@@ -93,11 +93,11 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
         watch?.cancel()
         watch = r == nil ? nil : Task { [weak self] in
             while !Task.isCancelled {
-                let before = CACurrentMediaTime()
+                let before = ContinuousClock.now
                 try? await Task.sleep(for: .milliseconds(300))
                 guard let self, !Task.isCancelled else { return }
                 // the app was asleep and is only just coming back: look again once it has settled
-                if CACurrentMediaTime() - before > 1.5 { continue }
+                if ContinuousClock.now - before > .seconds(1.5) { continue }
                 self.join()
             }
         }

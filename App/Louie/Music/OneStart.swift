@@ -7,7 +7,8 @@ final class OneStart {
     /// Counts every start and every quiet, so a slow start knows when it is no longer wanted.
     private var turn = 0
     private var quietTurn = 0
-    private var running = 0
+    /// How the start before this one ended. No start waits for any older one.
+    private var last: Outcome?
     private var latest: Task<Void, Never>?
     private final class Outcome { var result: Result<Void, Error>? }
 
@@ -24,16 +25,15 @@ final class OneStart {
         let mine = turn
         latest?.cancel()
         var waited = 0.0
-        while running > 0, waited < patience {
+        while let l = last, l.result == nil, waited < patience {
             try await Task.sleep(for: .milliseconds(20))
             waited += 0.02
             try check(mine)
         }
         let out = Outcome()
-        running += 1
+        last = out
         latest = Task {
             do { try await work(mine); out.result = .success(()) } catch { out.result = .failure(error) }
-            running -= 1
             if turn != mine, turn == quietTurn { settle() }
         }
         let end = ContinuousClock.now + .seconds(limit)

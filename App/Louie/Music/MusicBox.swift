@@ -82,6 +82,7 @@ final class AppleMusic: MusicBox {
     private var turn = 0
     /// The turn of the last pause or stop. While it is the present one, nothing should sound.
     private var quietTurn = 0
+    private var latest: Task<Void, Error>?
 
     var allowed: Bool { MusicAuthorization.currentStatus == .authorized }
 
@@ -120,7 +121,19 @@ final class AppleMusic: MusicBox {
     func start(_ id: String, at second: Double) async throws {
         turn += 1
         let mine = turn
+        // one start at a time: an earlier one that is no longer wanted finishes first
+        let before = latest
+        let job = Task {
+            _ = await before?.result
+            try await begin(id, at: second, mine)
+        }
+        latest = job
+        try await job.value
+    }
+
+    private func begin(_ id: String, at second: Double, _ mine: Int) async throws {
         do {
+            try still(mine)
             let s = try await song(id)
             try still(mine)
             if loaded != id || state == .ended || player.state.playbackStatus == .stopped {
@@ -166,10 +179,12 @@ final class AppleMusic: MusicBox {
     private func still(_ mine: Int) throws { if turn != mine { throw CancellationError() } }
     private var starting: Bool { turn != quietTurn }
     /// Makes sure a sound that arrived late is quiet.
-    private func settle() { if loaded == nil { player.stop() } else { player.pause() } }
+    private func settle() { if loaded == nil { empty() } else { player.pause() } }
 
     func pause() { turn += 1; quietTurn = turn; if loaded != nil { player.pause() } }
-    func stop() { turn += 1; quietTurn = turn; if loaded != nil { loaded = nil; player.stop() } }
+    func stop() { turn += 1; quietTurn = turn; if loaded != nil { loaded = nil; empty() } }
+    /// With nothing in the queue, the lock screen has nothing to start.
+    private func empty() { player.stop(); player.queue = [] }
     func seek(_ second: Double) { lastSecond = second; player.playbackTime = max(0, second) }
 
     var second: Double {
@@ -182,7 +197,9 @@ final class AppleMusic: MusicBox {
     var state: MusicState {
         guard loaded != nil else { return .still }
         switch player.state.playbackStatus {
-        case .playing, .seekingForward, .seekingBackward: return .playing
+        case .playing, .seekingForward, .seekingBackward:
+            lastSecond = player.playbackTime
+            return .playing
         default: return length > 0 && lastSecond >= length - 2.5 ? .ended : .still
         }
     }

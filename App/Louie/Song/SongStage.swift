@@ -67,6 +67,8 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
     @Published private(set) var waiting = false
     /// The player moved the page to where the recording was: marks to keep with the song.
     var onMarks: ([Mark]) -> Void = { _ in }
+    /// Something that isn't about playing lies over the page, such as the tuner.
+    var covered: () -> Bool = { false }
     private var clock = RecordingClock()
     private var times: [Double?] = []
     private var stillSince: Double?
@@ -87,11 +89,12 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
         // the old recording leaves the lock screen, so nothing can start it without its page
         recorded?.box.stop()
         recorded = r
+        ringing = false
         watch?.cancel()
         watch = r == nil ? nil : Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(300))
-                guard let self else { return }
+                guard let self, !Task.isCancelled else { return }
                 self.join()
             }
         }
@@ -101,8 +104,13 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
     /// The recording was started from the lock screen, the headphones or after a call: the page goes with it.
     private func join() {
         // the player may need a moment to fall quiet after Louie pauses it
-        guard !playing, !ringing, now - quieted > 1200, let r = recorded, r.box.loaded == r.id, r.box.state == .playing else { return }
-        if UIApplication.shared.applicationState == .active { play(joining: true) } else { quiet(r) }
+        guard !playing, let r = recorded, r.box.loaded == r.id, r.box.state == .playing, !ringing, now - quieted > 1200 else { return }
+        if covered() { hold(r); return }
+        switch UIApplication.shared.applicationState {
+        case .active: play(joining: true)
+        case .background: hold(r)
+        default: break // Control Center is over the page: it joins once that is gone
+        }
     }
 
     /// The song's page is closed.
@@ -113,9 +121,9 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
     deinit { watch?.cancel() }
 
     /// Lets the last notes ring under the celebration, until the player moves on.
-    func hush() { if let r = recorded { quiet(r) } }
+    func hush() { if let r = recorded { hold(r) } }
 
-    private func quiet(_ r: Recorded) {
+    private func hold(_ r: Recorded) {
         ringing = false
         quieted = now
         r.box.pause()
@@ -271,7 +279,7 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
         beats.stop()
         starting?.cancel()
         waiting = false
-        if let r = recorded { if ringOn { ringing = true } else { quiet(r) } }
+        if let r = recorded { if ringOn { ringing = true } else { hold(r) } }
         link?.invalidate()
         link = nil
         gliding = false
@@ -305,10 +313,15 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
                 // stuck while it loads: the page waits with it
                 guard let s = clock.read(r.box.second, now: t) else { return }
                 second = s
+                if t - movedAt > 1000 { movedAt = -1e9 }
             case .ended: second = clock.runOn(now: t)
             case .still:
                 // a call, the headphones or the lock screen paused it. A skip can look like this for a moment
-                if stillSince == nil { stillSince = t }
+                if stillSince == nil {
+                    stillSince = t
+                    // moved from outside the app
+                    if abs(r.box.second - Double(progress.second)) > 3 { movedAt = t }
+                }
                 if let s = stillSince, t - s > (t - movedAt < 5000 ? 4000 : 350) { stop() }
                 return
             }

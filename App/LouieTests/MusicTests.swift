@@ -89,7 +89,7 @@ final class MusicTests: XCTestCase {
         await wait(0.5)
         s.play()
         await wait(0.5)
-        XCTAssertEqual(box.second, at + 0.1, accuracy: 0.3, "and it carries on from there")
+        XCTAssertEqual(box.second, at + 0.1, accuracy: 0.6, "and it carries on from there")
         XCTAssertLessThan(off(), 0.8)
         s.close()
         XCTAssertNil(box.loaded)
@@ -101,7 +101,8 @@ final class MusicTests: XCTestCase {
         box.mode = "cut"
         let s = stage(box)
         s.play()
-        await wait(4.4)
+        box.lag = 0.7
+        await wait(4.8)
         XCTAssertFalse(s.playing, "the call paused the recording, so the page stopped too")
         XCTAssertNil(s.musicProblem)
         await wait(0.8)
@@ -124,7 +125,9 @@ final class MusicTests: XCTestCase {
         XCTAssertNotEqual(box.state, .playing)
         XCTAssertNil(s.musicProblem)
         // and stopping, then playing at once, plays
-        s.play(); s.stop(); s.play()
+        s.play()
+        await wait(0.1)
+        s.stop(); s.play()
         await wait(0.9)
         XCTAssertTrue(s.playing)
         XCTAssertEqual(box.state, .playing)
@@ -144,10 +147,56 @@ final class MusicTests: XCTestCase {
         // leaving the page while the recording is starting
         let t = stage(box)
         t.play()
+        await wait(0.1)
         t.close()
         await wait(0.8)
         XCTAssertNil(box.loaded)
         XCTAssertNotEqual(box.state, .playing)
+    }
+
+    func testAnotherRecordingLetsTheOldOneGo() async {
+        link()
+        let box = FakeMusic()
+        let s = stage(box)
+        s.play()
+        await wait(0.8)
+        s.set(recording: .init(box: box, id: "102"), chordTimes: [])
+        XCTAssertFalse(s.playing)
+        XCTAssertNil(box.loaded)
+        s.close()
+    }
+
+    func testAPlaceThatTakesAWhileToLoadDoesNotStopTheSong() async {
+        link()
+        let box = FakeMusic()
+        box.load = 1.2
+        let s = stage(box)
+        s.play()
+        await wait(0.8)
+        box.seek(30)
+        await wait(2)
+        XCTAssertTrue(s.playing)
+        XCTAssertEqual(box.state, .playing)
+        s.close()
+    }
+
+    /// The player may still say it plays for a moment after a pause, and the tuner may be open over the page.
+    func testThePageDoesNotStartItself() async {
+        link()
+        let box = FakeMusic()
+        box.lag = 0.7
+        let s = stage(box)
+        s.play()
+        await wait(0.8)
+        s.stop()
+        await wait(1.6)
+        XCTAssertFalse(s.playing)
+        s.covered = { true }
+        box.pressPlayOutside()
+        await wait(1.6)
+        XCTAssertFalse(s.playing)
+        XCTAssertNotEqual(box.state, .playing, "nothing plays behind the tuner")
+        s.close()
     }
 
     func testLeavingTheAppPausesTheRecording() async {

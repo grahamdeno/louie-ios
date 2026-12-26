@@ -152,7 +152,7 @@ struct RecordingSheet: View {
                     Image(systemName: sample.on == t.id ? "stop.fill" : "play.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(Color.ink)
                         .frame(width: 44, height: 44).background(Color.mesh, in: Circle())
                 }
-                .buttonStyle(.plain).accessibilityLabel(sample.on == t.id ? "Stop" : "Hear 30 seconds of \(t.title), \(t.album)")
+                .buttonStyle(.plain).accessibilityLabel(sample.on == t.id ? "Stop" : ["Hear 30 seconds of \(t.title)", t.album].filter { !$0.isEmpty }.joined(separator: ", "))
             }
         }
         .padding(12)
@@ -170,7 +170,7 @@ struct RecordingSheet: View {
             var list = try await recordings.box.search(String(name.prefix(120)))
             if asked.isEmpty { list = rankTracks(list, title: title, artist: artist, seconds: SongPace(song: song, settings: store.settings).length) }
             if Task.isCancelled { return }
-            found = Array(list.filter { $0.id.allSatisfy { $0.isASCII && $0.isNumber } }.prefix(12))
+            found = Array(list.filter { !$0.id.isEmpty && $0.id.allSatisfy { $0.isASCII && $0.isNumber } }.prefix(12))
             chosen = found?.first?.id
             words = name
         } catch {

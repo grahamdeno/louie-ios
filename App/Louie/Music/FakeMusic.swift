@@ -13,6 +13,11 @@ final class FakeMusic: MusicBox {
     var allowed = true
     var delay = 0.4
     var step = 0.1
+    /// How long it still says it plays after a pause, and how long a new place takes to load.
+    var lag = 0.0
+    var load = 0.0
+    private var quietAt = -1e9
+    private var loadedAt = -1e9
     private(set) var loaded: String?
     private(set) var rate = 1.0
     private var from = 0.0
@@ -63,12 +68,14 @@ final class FakeMusic: MusicBox {
     var state: MusicState {
         if let s = since, mode == "cut", cuts == 0, CACurrentMediaTime() - s > 3 { cuts += 1; pause() }
         if loaded != nil, exact >= length { return .ended }
-        return since == nil ? .still : .playing
+        let now = CACurrentMediaTime()
+        if since == nil { return loaded != nil && now < quietAt ? .playing : .still }
+        return now < loadedAt ? .still : .playing
     }
-    func pause() { turn += 1; from = exact; since = nil }
+    func pause() { turn += 1; if since != nil { quietAt = CACurrentMediaTime() + lag }; from = exact; since = nil }
     func stop() { pause(); loaded = nil }
     /// Like Apple's, it doesn't start again by itself after its end.
-    func seek(_ second: Double) { let over = state == .ended; from = second; since = since == nil || over ? nil : CACurrentMediaTime() }
+    func seek(_ second: Double) { let over = state == .ended; loadedAt = CACurrentMediaTime() + load; from = second; since = since == nil || over ? nil : CACurrentMediaTime() }
     func slow(to r: Double) -> Bool { from = exact; if since != nil { since = CACurrentMediaTime() }; rate = r; return true }
     /// As if Play were pressed on the headphones.
     func pressPlayOutside() { since = CACurrentMediaTime() }

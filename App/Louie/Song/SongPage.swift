@@ -116,6 +116,9 @@ struct SongPage: View {
         stage.onPlayed = { [store, name = id] in store.played(name) }
         stage.onSize = { [store, name = id] v in store.editSong(name) { $0["size"] = .number(v) } }
         stage.onMarks = { [store, name = id] m in store.editSong(name) { $0["syncs"] = m.isEmpty ? nil : .array(m.map { .array($0.map { .number($0) }) }) } }
+        stage.covered = { [picking = $picking, editing = $editing, tuning = $tuning, moving = $moving, weak stage] in
+            picking.wrappedValue || editing.wrappedValue || tuning.wrappedValue || moving.wrappedValue != nil || stage?.musicProblem != nil
+        }
         stage.onHold = { [moving = $moving] n in moving.wrappedValue = MovingFrom(id: n) }
         stage.show(SongSheet(song), size: min(1.6, max(0.5, song["size"]?.numberValue ?? 0.5)), beatsInBar: SongPace(song: song, settings: store.settings).beats)
         drawHead()

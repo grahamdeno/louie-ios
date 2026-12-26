@@ -67,7 +67,7 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
     @Published private(set) var waiting = false
     /// The player moved the page to where the recording was: marks to keep with the song.
     var onMarks: ([Mark]) -> Void = { _ in }
-    /// Something that isn't about playing lies over the page, such as the tuner.
+    /// Something lies over the page, such as the tuner.
     var covered: () -> Bool = { false }
     private var clock = RecordingClock()
     private var times: [Double?] = []
@@ -93,8 +93,11 @@ final class SongStage: NSObject, ObservableObject, UIScrollViewDelegate {
         watch?.cancel()
         watch = r == nil ? nil : Task { [weak self] in
             while !Task.isCancelled {
+                let before = CACurrentMediaTime()
                 try? await Task.sleep(for: .milliseconds(300))
                 guard let self, !Task.isCancelled else { return }
+                // the app was asleep and is only just coming back: look again once it has settled
+                if CACurrentMediaTime() - before > 1.5 { continue }
                 self.join()
             }
         }

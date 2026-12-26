@@ -89,7 +89,8 @@ final class MusicTests: XCTestCase {
         await wait(0.5)
         s.play()
         await wait(0.5)
-        XCTAssertEqual(box.second, at + 0.1, accuracy: 0.6, "and it carries on from there")
+        XCTAssertGreaterThanOrEqual(box.second, at - 0.15, "and it carries on from there")
+        XCTAssertLessThan(box.second, at + 0.7)
         XCTAssertLessThan(off(), 0.8)
         s.close()
         XCTAssertNil(box.loaded)
@@ -125,6 +126,12 @@ final class MusicTests: XCTestCase {
         XCTAssertNotEqual(box.state, .playing)
         XCTAssertNil(s.musicProblem)
         // and stopping, then playing at once, plays
+        s.play(); s.stop(); s.play()
+        await wait(0.9)
+        XCTAssertTrue(s.playing)
+        XCTAssertEqual(box.state, .playing)
+        s.stop()
+        // the same once the first start is on its way
         s.play()
         await wait(0.1)
         s.stop(); s.play()
@@ -199,6 +206,46 @@ final class MusicTests: XCTestCase {
         s.close()
     }
 
+    /// Apple's player may never answer. Pressing stop, then Play, still works.
+    func testAStartThatNeverAnswersHoldsNothingUp() async {
+        let line = OneStart()
+        let settled = Count()
+        let first = Task { try await line.run(patience: 0.2, settle: { settled.n += 1 }) { _ in await Task.detached { await withUnsafeContinuation { (_: UnsafeContinuation<Void, Never>) in } }.value } }
+        await wait(0.1)
+        line.quiet()
+        let was = await first.result
+        XCTAssertThrowsError(try was.get()) { XCTAssertTrue($0 is CancellationError) }
+        let played = Count()
+        do { try await line.run(patience: 0.2, settle: { settled.n += 1 }) { _ in played.n += 1 } } catch { XCTFail("\(error)") }
+        XCTAssertEqual(played.n, 1)
+        // and one that is still wanted says so after a while
+        do {
+            try await line.run(limit: 0.3, patience: 0.2, settle: {}) { _ in await Task.detached { await withUnsafeContinuation { (_: UnsafeContinuation<Void, Never>) in } }.value }
+            XCTFail("it should give up")
+        } catch { XCTAssertEqual(error as? MusicProblem, .slow) }
+        XCTAssertEqual(settled.n, 0)
+    }
+
+    /// A sound that arrives after the player stopped waiting for it is quieted, unless a later start wants it.
+    func testALateSoundIsQuieted() async {
+        let line = OneStart()
+        let settled = Count()
+        func late() -> Task<Void, Error> { Task { try await line.run(settle: { settled.n += 1 }) { _ in await Task.detached { try? await Task.sleep(for: .seconds(0.4)) }.value } } }
+        let a = late()
+        await wait(0.1)
+        line.quiet()
+        _ = await a.result
+        await wait(0.5)
+        XCTAssertEqual(settled.n, 1)
+        let b = late()
+        await wait(0.1)
+        let c = late()
+        _ = await b.result
+        let end = await c.result
+        XCTAssertNoThrow(try end.get())
+        XCTAssertEqual(settled.n, 1)
+    }
+
     func testLeavingTheAppPausesTheRecording() async {
         link()
         let box = FakeMusic()
@@ -259,3 +306,6 @@ final class MusicTests: XCTestCase {
         XCTAssertNil(box.loaded)
     }
 }
+
+@MainActor
+private final class Count { var n = 0 }

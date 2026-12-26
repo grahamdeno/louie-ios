@@ -78,11 +78,7 @@ final class AppleMusic: MusicBox {
     private(set) var loaded: String?
     private var length = 0.0
     private var lastSecond = 0.0
-    /// Counts every start, pause and stop, so a slow start knows when it is no longer wanted.
-    private var turn = 0
-    /// The turn of the last pause or stop. While it is the present one, nothing should sound.
-    private var quietTurn = 0
-    private var latest: Task<Void, Error>?
+    private let starts = OneStart()
 
     var allowed: Bool { MusicAuthorization.currentStatus == .authorized }
 
@@ -119,46 +115,42 @@ final class AppleMusic: MusicBox {
     }
 
     func start(_ id: String, at second: Double) async throws {
-        turn += 1
-        let mine = turn
-        // one start at a time: an earlier one that is no longer wanted finishes first
-        let before = latest
-        let job = Task {
-            _ = await before?.result
-            try await begin(id, at: second, mine)
+        do {
+            try await starts.run(settle: { [weak self] in self?.settle() }) { [weak self] mine in try await self?.begin(id, at: second, mine) }
+        } catch {
+            if !(error is CancellationError) { pause() }
+            throw error
         }
-        latest = job
-        try await job.value
     }
 
     private func begin(_ id: String, at second: Double, _ mine: Int) async throws {
         do {
-            try still(mine)
+            try starts.check(mine)
             let s = try await song(id)
-            try still(mine)
+            try starts.check(mine)
             if loaded != id || state == .ended || player.state.playbackStatus == .stopped {
                 let may = try await MusicSubscription.current.canPlayCatalogContent
                 if !may { throw await Self.online() ? MusicProblem.noSubscription : .offline }
-                try still(mine)
+                try starts.check(mine)
                 player.queue = [s]
                 player.state.repeatMode = MusicPlayer.RepeatMode.none
                 player.state.shuffleMode = .off
                 loaded = id
                 length = s.duration ?? 0
                 try await player.prepareToPlay()
-                try still(mine)
+                try starts.check(mine)
             }
             player.state.playbackRate = 1
             lastSecond = second
             if abs(player.playbackTime - second) > 0.3 { player.playbackTime = second }
             try await player.play()
-            try still(mine)
+            try starts.check(mine)
             // it is sounding once its clock moves
             let from = player.playbackTime
             var tries = 0
             for _ in 0..<400 {
                 try await Task.sleep(for: .milliseconds(30))
-                try still(mine)
+                try starts.check(mine)
                 let t = player.playbackTime
                 guard player.state.playbackStatus == .playing, abs(t - from) > 0.02 else { continue }
                 if abs(t - second) < 1.5 || tries >= 3 { lastSecond = t; return }
@@ -166,23 +158,17 @@ final class AppleMusic: MusicBox {
                 tries += 1
                 player.playbackTime = second
                 try await Task.sleep(for: .milliseconds(200))
-                try still(mine)
+                try starts.check(mine)
             }
             throw MusicProblem.slow
-        } catch {
-            if turn == mine { pause() } else if !starting { settle() }
-            throw await Self.why(error)
-        }
+        } catch { throw await Self.why(error) }
     }
 
-    /// Louie paused, let go or started again while this start was on its way: the later wish wins.
-    private func still(_ mine: Int) throws { if turn != mine { throw CancellationError() } }
-    private var starting: Bool { turn != quietTurn }
     /// Makes sure a sound that arrived late is quiet.
     private func settle() { if loaded == nil { empty() } else { player.pause() } }
 
-    func pause() { turn += 1; quietTurn = turn; if loaded != nil { player.pause() } }
-    func stop() { turn += 1; quietTurn = turn; if loaded != nil { loaded = nil; empty() } }
+    func pause() { starts.quiet(); if loaded != nil { player.pause() } }
+    func stop() { starts.quiet(); if loaded != nil { loaded = nil; empty() } }
     /// With nothing in the queue, the lock screen has nothing to start.
     private func empty() { player.stop(); player.queue = [] }
     func seek(_ second: Double) { lastSecond = second; player.playbackTime = max(0, second) }

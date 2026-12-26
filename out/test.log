@@ -1,0 +1,1378 @@
+Command line invocation:
+    /Applications/Xcode_27.2.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Louie.xcodeproj -scheme Louie -destination id=05C22DCA-6EC8-42A1-8643-809849D2E8EC -derivedDataPath build/dd
+
+2026-12-26 04:29:49.403508+0000 Louie[4971:20760] [API] cannot add handler to 0 from 0 - dropping
+2026-12-26 04:29:49.404433+0000 Louie[4971:20760] [API] cannot add handler to 0 from 0 - dropping
+2026-12-26 04:29:49.412852+0000 Louie[4971:20870] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-26 04:29:49.435771+0000 Louie[4971:20760] [XPCErrors] non-launching port is incompatible with service identifier "com.apple.PointerUI.pointeruid.default-service"
+2026-12-26 04:29:49.439678+0000 Louie[4971:20760] [API] cannot add handler to 0 from 0 - dropping
+2026-12-26 04:29:49.439790+0000 Louie[4971:20760] [API] cannot add handler to 0 from 0 - dropping
+2026-12-26 04:29:49.616030+0000 Louie[4971:20867] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+Test Suite 'All tests' started at 2026-12-26 04:29:51.351.
+Test Suite 'LouieTests.xctest' started at 2026-12-26 04:29:51.353.
+Test Suite 'FillTests' started at 2026-12-26 04:29:51.353.
+Test Case '-[LouieTests.FillTests testAPartWithOneChordedLineRepeatsIt]' started.
+Test Case '-[LouieTests.FillTests testAPartWithOneChordedLineRepeatsIt]' passed (0.007 seconds).
+Test Case '-[LouieTests.FillTests testEachPartSaysWhyItIsOnOrOff]' started.
+Test Case '-[LouieTests.FillTests testEachPartSaysWhyItIsOnOrOff]' passed (0.010 seconds).
+Test Case '-[LouieTests.FillTests testNothingIsOfferedWithoutChordsOrRoom]' started.
+Test Case '-[LouieTests.FillTests testNothingIsOfferedWithoutChordsOrRoom]' passed (0.001 seconds).
+Test Case '-[LouieTests.FillTests testPartsShapedAlikeStartOutChosen]' started.
+Test Case '-[LouieTests.FillTests testPartsShapedAlikeStartOutChosen]' passed (0.003 seconds).
+Test Case '-[LouieTests.FillTests testThePatternSurvivesABackupAndComingBack]' started.
+Test Case '-[LouieTests.FillTests testThePatternSurvivesABackupAndComingBack]' passed (0.031 seconds).
+Test Case '-[LouieTests.FillTests testTheQuestionNamesTheParts]' started.
+Test Case '-[LouieTests.FillTests testTheQuestionNamesTheParts]' passed (0.001 seconds).
+Test Suite 'FillTests' passed at 2026-12-26 04:29:51.412.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.053 (0.059) seconds
+Test Suite 'LibraryStoreTests' started at 2026-12-26 04:29:51.412.
+Test Case '-[LouieTests.LibraryStoreTests testABackupIsCountedBeforeAnythingIsSaved]' started.
+Test Case '-[LouieTests.LibraryStoreTests testABackupIsCountedBeforeAnythingIsSaved]' passed (0.006 seconds).
+Test Case '-[LouieTests.LibraryStoreTests testABigLibraryOpensAndSortsQuickly]' started.
+Test Case '-[LouieTests.LibraryStoreTests testABigLibraryOpensAndSortsQuickly]' passed (0.135 seconds).
+Test Case '-[LouieTests.LibraryStoreTests testAChangeIsSavedWhenTheAppGoesAway]' started.
+Test Case '-[LouieTests.LibraryStoreTests testAChangeIsSavedWhenTheAppGoesAway]' passed (0.007 seconds).
+Test Case '-[LouieTests.LibraryStoreTests testADamagedSaveOpensTheCopyAndKeepsTheDamagedFile]' started.
+Test Case '-[LouieTests.LibraryStoreTests testADamagedSaveOpensTheCopyAndKeepsTheDamagedFile]' passed (0.007 seconds).
+Test Case '-[LouieTests.LibraryStoreTests testAnImportIsStillThereNextTime]' started.
+Test Case '-[LouieTests.LibraryStoreTests testAnImportIsStillThereNextTime]' passed (0.006 seconds).
+Test Case '-[LouieTests.LibraryStoreTests testAnImportThatCannotBeSavedLeavesTheLibraryAsItWas]' started.
+Test Case '-[LouieTests.LibraryStoreTests testAnImportThatCannotBeSavedLeavesTheLibraryAsItWas]' passed (0.006 seconds).
+Test Case '-[LouieTests.LibraryStoreTests testCoversStayWithTheirLibrary]' started.
+Test Case '-[LouieTests.LibraryStoreTests testCoversStayWithTheirLibrary]' passed (0.016 seconds).
+Test Case '-[LouieTests.LibraryStoreTests testDamagedAndUnrelatedFilesChangeNothingAndSayWhy]' started.
+Test Case '-[LouieTests.LibraryStoreTests testDamagedAndUnrelatedFilesChangeNothingAndSayWhy]' passed (0.006 seconds).
+Test Case '-[LouieTests.LibraryStoreTests testDeletingAndPuttingBackASong]' started.
+Test Case '-[LouieTests.LibraryStoreTests testDeletingAndPuttingBackASong]' passed (0.004 seconds).
+Test Case '-[LouieTests.LibraryStoreTests testGoingBackBringsTheOldLibraryAndCanBeUndone]' started.
+Test Case '-[LouieTests.LibraryStoreTests testGoingBackBringsTheOldLibraryAndCanBeUndone]' passed (0.010 seconds).
+Test Case '-[LouieTests.LibraryStoreTests testImportsThatFailNeverPushOutAnOlderLibrary]' started.
+Test Case '-[LouieTests.LibraryStoreTests testImportsThatFailNeverPushOutAnOlderLibrary]' passed (0.142 seconds).
+Test Case '-[LouieTests.LibraryStoreTests testOnlyTheNewestFiveCopiesStay]' started.
+Test Case '-[LouieTests.LibraryStoreTests testOnlyTheNewestFiveCopiesStay]' passed (0.096 seconds).
+Test Case '-[LouieTests.LibraryStoreTests testPartsLouieDoesNotKnowComeBackInTheNextBackup]' started.
+Test Case '-[LouieTests.LibraryStoreTests testPartsLouieDoesNotKnowComeBackInTheNextBackup]' passed (0.005 seconds).
+Test Case '-[LouieTests.LibraryStoreTests testRecentlyDeletedSongsAreKeptThroughAnImport]' started.
+Test Case '-[LouieTests.LibraryStoreTests testRecentlyDeletedSongsAreKeptThroughAnImport]' passed (0.020 seconds).
+Test Suite 'LibraryStoreTests' passed at 2026-12-26 04:29:54.026.
+	 Executed 14 tests, with 0 failures (0 unexpected) in 0.466 (2.614) seconds
+Test Suite 'LookupTests' started at 2026-12-26 04:29:54.027.
+Test Case '-[LouieTests.LookupTests testAChartIsNotBoughtTwiceWhenOnlyTheWordsWereMissing]' started.
+Test Case '-[LouieTests.LookupTests testAChartIsNotBoughtTwiceWhenOnlyTheWordsWereMissing]' passed (1.109 seconds).
+Test Case '-[LouieTests.LookupTests testAKeyIsFoundInWhatWasPasted]' started.
+Test Case '-[LouieTests.LookupTests testAKeyIsFoundInWhatWasPasted]' passed (0.004 seconds).
+Test Case '-[LouieTests.LookupTests testALevelThatFailsBringsTheOldOneBack]' started.
+Test Case '-[LouieTests.LookupTests testALevelThatFailsBringsTheOldOneBack]' passed (1.782 seconds).
+Test Case '-[LouieTests.LookupTests testAPausedSearchCarriesOn]' started.
+Test Case '-[LouieTests.LookupTests testAPausedSearchCarriesOn]' passed (0.007 seconds).
+Test Case '-[LouieTests.LookupTests testASongComesBackWithEachChordOverItsWord]' started.
+Test Case '-[LouieTests.LookupTests testASongComesBackWithEachChordOverItsWord]' passed (0.652 seconds).
+Test Case '-[LouieTests.LookupTests testChordsThatFailCanBeTriedAgainAndTheWordsStay]' started.
+Test Case '-[LouieTests.LookupTests testChordsThatFailCanBeTriedAgainAndTheWordsStay]' passed (0.967 seconds).
+Test Case '-[LouieTests.LookupTests testEachProblemIsNamed]' started.
+Test Case '-[LouieTests.LookupTests testEachProblemIsNamed]' passed (0.009 seconds).
+Test Case '-[LouieTests.LookupTests testLettingGoStopsTheLookup]' started.
+Test Case '-[LouieTests.LookupTests testLettingGoStopsTheLookup]' passed (1.883 seconds).
+Test Case '-[LouieTests.LookupTests testOfflineSaysSo]' started.
+Test Case '-[LouieTests.LookupTests testOfflineSaysSo]' passed (0.333 seconds).
+Test Case '-[LouieTests.LookupTests testOnlyTheLastFailureIsNamed]' started.
+Test Case '-[LouieTests.LookupTests testOnlyTheLastFailureIsNamed]' passed (0.761 seconds).
+Test Case '-[LouieTests.LookupTests testPreviewPutsChordsOverWords]' started.
+Test Case '-[LouieTests.LookupTests testPreviewPutsChordsOverWords]' passed (0.005 seconds).
+Test Case '-[LouieTests.LookupTests testStoppingASecondLookKeepsPastedWords]' started.
+Test Case '-[LouieTests.LookupTests testStoppingASecondLookKeepsPastedWords]' passed (0.082 seconds).
+Test Case '-[LouieTests.LookupTests testStoppingBeforeTheWordsAreFoundKeepsTheChart]' started.
+Test Case '-[LouieTests.LookupTests testStoppingBeforeTheWordsAreFoundKeepsTheChart]' passed (1.013 seconds).
+Test Case '-[LouieTests.LookupTests testStoppingWhileChordsArePlacedKeepsTheChart]' started.
+Test Case '-[LouieTests.LookupTests testStoppingWhileChordsArePlacedKeepsTheChart]' passed (1.320 seconds).
+Test Case '-[LouieTests.LookupTests testStrangeLibraryEntriesAreCutDownOrLeftOut]' started.
+Test Case '-[LouieTests.LookupTests testStrangeLibraryEntriesAreCutDownOrLeftOut]' passed (0.015 seconds).
+Test Case '-[LouieTests.LookupTests testTheKeyGoesOnlyToAnthropicAndNeverIntoABackup]' started.
+Test Case '-[LouieTests.LookupTests testTheKeyGoesOnlyToAnthropicAndNeverIntoABackup]' passed (0.120 seconds).
+Test Case '-[LouieTests.LookupTests testTheKeyIsNotSentOnToAnotherAddress]' started.
+Test Case '-[LouieTests.LookupTests testTheKeyIsNotSentOnToAnotherAddress]' passed (0.034 seconds).
+Test Case '-[LouieTests.LookupTests testTheLibraryIsAskedMoreLooselyUntilItHasTheSong]' started.
+Test Case '-[LouieTests.LookupTests testTheLibraryIsAskedMoreLooselyUntilItHasTheSong]' passed (0.005 seconds).
+Test Case '-[LouieTests.LookupTests testWithoutAKeyNothingIsSent]' started.
+Test Case '-[LouieTests.LookupTests testWithoutAKeyNothingIsSent]' passed (0.014 seconds).
+Test Case '-[LouieTests.LookupTests testWithoutChordsTheWordsAreStillThere]' started.
+Test Case '-[LouieTests.LookupTests testWithoutChordsTheWordsAreStillThere]' passed (0.399 seconds).
+Test Case '-[LouieTests.LookupTests testWithoutItsKeyAFoundSongStaysAndAGuessIsNamed]' started.
+Test Case '-[LouieTests.LookupTests testWithoutItsKeyAFoundSongStaysAndAGuessIsNamed]' passed (0.763 seconds).
+Test Case '-[LouieTests.LookupTests testWithoutWordsTheChordsAreThereAndPastedWordsGoIn]' started.
+Test Case '-[LouieTests.LookupTests testWithoutWordsTheChordsAreThereAndPastedWordsGoIn]' passed (1.983 seconds).
+Test Suite 'LookupTests' passed at 2026-12-26 04:30:07.309.
+	 Executed 22 tests, with 0 failures (0 unexpected) in 13.263 (13.283) seconds
+Test Suite 'MusicTests' started at 2026-12-26 04:30:07.310.
+Test Case '-[LouieTests.MusicTests testACallStopsThePageAndPlayOutsideBringsItBack]' started.
+Test Case '-[LouieTests.MusicTests testACallStopsThePageAndPlayOutsideBringsItBack]' passed (6.949 seconds).
+Test Case '-[LouieTests.MusicTests testALateSoundIsQuieted]' started.
+Test Case '-[LouieTests.MusicTests testALateSoundIsQuieted]' passed (1.975 seconds).
+Test Case '-[LouieTests.MusicTests testALinkTakenAwayLeavesNothingToPlay]' started.
+Test Case '-[LouieTests.MusicTests testALinkTakenAwayLeavesNothingToPlay]' passed (1.822 seconds).
+Test Case '-[LouieTests.MusicTests testAnotherRecordingLetsTheOldOneGo]' started.
+Test Case '-[LouieTests.MusicTests testAnotherRecordingLetsTheOldOneGo]' passed (0.934 seconds).
+Test Case '-[LouieTests.MusicTests testAPartAtTheEndGoesAround]' started.
+Test Case '-[LouieTests.MusicTests testAPartAtTheEndGoesAround]' passed (6.626 seconds).
+Test Case '-[LouieTests.MusicTests testAPlaceThatTakesAWhileToLoadDoesNotStopTheSong]' started.
+Test Case '-[LouieTests.MusicTests testAPlaceThatTakesAWhileToLoadDoesNotStopTheSong]' passed (2.844 seconds).
+Test Case '-[LouieTests.MusicTests testAStartThatNeverAnswersHoldsNothingUp]' started.
+Test Case '-[LouieTests.MusicTests testAStartThatNeverAnswersHoldsNothingUp]' passed (0.690 seconds).
+Test Case '-[LouieTests.MusicTests testEachProblemIsSaidAndTheSongIsUnchanged]' started.
+Test Case '-[LouieTests.MusicTests testEachProblemIsSaidAndTheSongIsUnchanged]' passed (2.896 seconds).
+Test Case '-[LouieTests.MusicTests testLeavingTheAppPausesTheRecording]' started.
+Test Case '-[LouieTests.MusicTests testLeavingTheAppPausesTheRecording]' passed (0.832 seconds).
+Test Case '-[LouieTests.MusicTests testLineTimesAreLearnedOnceAndKept]' started.
+Test Case '-[LouieTests.MusicTests testLineTimesAreLearnedOnceAndKept]' passed (0.325 seconds).
+Test Case '-[LouieTests.MusicTests testNothingIsAskedBeforeApplesQuestionIsAnswered]' started.
+Test Case '-[LouieTests.MusicTests testNothingIsAskedBeforeApplesQuestionIsAnswered]' passed (0.003 seconds).
+Test Case '-[LouieTests.MusicTests testNothingIsKeptWhenTheLibraryIsOutOfReachAndNoneWhenItHasNoTimes]' started.
+Test Case '-[LouieTests.MusicTests testNothingIsKeptWhenTheLibraryIsOutOfReachAndNoneWhenItHasNoTimes]' passed (0.926 seconds).
+Test Case '-[LouieTests.MusicTests testStoppingWhileItStartsLeavesNothingPlaying]' started.
+Test Case '-[LouieTests.MusicTests testStoppingWhileItStartsLeavesNothingPlaying]' passed (2.756 seconds).
+Test Case '-[LouieTests.MusicTests testThePageDoesNotStartItself]' started.
+Test Case '-[LouieTests.MusicTests testThePageDoesNotStartItself]' passed (4.094 seconds).
+Test Case '-[LouieTests.MusicTests testThePageFollowsTheRecordingThroughPauseAndSkip]' started.
+Test Case '-[LouieTests.MusicTests testThePageFollowsTheRecordingThroughPauseAndSkip]' passed (3.890 seconds).
+Test Case '-[LouieTests.MusicTests testTheTimingCheckReports]' started.
+Test Case '-[LouieTests.MusicTests testTheTimingCheckReports]' passed (6.045 seconds).
+Test Suite 'MusicTests' passed at 2026-12-26 04:30:50.931.
+	 Executed 16 tests, with 0 failures (0 unexpected) in 43.606 (43.621) seconds
+Test Suite 'SheetTests' started at 2026-12-26 04:30:50.931.
+Test Case '-[LouieTests.SheetTests testAChordIsShownOverTheWordItBelongsTo]' started.
+Test Case '-[LouieTests.SheetTests testAChordIsShownOverTheWordItBelongsTo]' passed (0.002 seconds).
+Test Case '-[LouieTests.SheetTests testALevelSlideGoesToTheWordBeside]' started.
+Test Case '-[LouieTests.SheetTests testALevelSlideGoesToTheWordBeside]' passed (0.001 seconds).
+Test Case '-[LouieTests.SheetTests testALongTabIsCutIntoPiecesThatFit]' started.
+Test Case '-[LouieTests.SheetTests testALongTabIsCutIntoPiecesThatFit]' passed (0.006 seconds).
+Test Case '-[LouieTests.SheetTests testASongRunsThroughEveryLineInOrder]' started.
+Test Case '-[LouieTests.SheetTests testASongRunsThroughEveryLineInOrder]' passed (0.085 seconds).
+Test Case '-[LouieTests.SheetTests testASongThatOpensWithoutChordsMarksItsOwnFirstLine]' started.
+Test Case '-[LouieTests.SheetTests testASongThatOpensWithoutChordsMarksItsOwnFirstLine]' passed (0.003 seconds).
+Test Case '-[LouieTests.SheetTests testAWeekCountsEachDay]' started.
+Test Case '-[LouieTests.SheetTests testAWeekCountsEachDay]' passed (0.001 seconds).
+Test Case '-[LouieTests.SheetTests testChordBarsStayInsideThePage]' started.
+Test Case '-[LouieTests.SheetTests testChordBarsStayInsideThePage]' passed (0.030 seconds).
+Test Case '-[LouieTests.SheetTests testDrawingAFrameIsQuick]' started.
+Test Case '-[LouieTests.SheetTests testDrawingAFrameIsQuick]' passed (0.028 seconds).
+Test Case '-[LouieTests.SheetTests testFontsAreInTheApp]' started.
+Test Case '-[LouieTests.SheetTests testFontsAreInTheApp]' passed (0.021 seconds).
+Test Case '-[LouieTests.SheetTests testOnlyTheChordToHoldIsLit]' started.
+Test Case '-[LouieTests.SheetTests testOnlyTheChordToHoldIsLit]' passed (0.009 seconds).
+Test Case '-[LouieTests.SheetTests testPlayCarriesOnFromAPause]' started.
+Test Case '-[LouieTests.SheetTests testPlayCarriesOnFromAPause]' passed (0.010 seconds).
+Test Case '-[LouieTests.SheetTests testRowsRunDownThePageWithoutOverlapping]' started.
+Test Case '-[LouieTests.SheetTests testRowsRunDownThePageWithoutOverlapping]' passed (0.065 seconds).
+Test Case '-[LouieTests.SheetTests testTheLineBeingSungIsMarkedAndHoldsTheLitChord]' started.
+Test Case '-[LouieTests.SheetTests testTheLineBeingSungIsMarkedAndHoldsTheLitChord]' passed (0.040 seconds).
+Test Suite 'SheetTests' passed at 2026-12-26 04:30:51.362.
+	 Executed 13 tests, with 0 failures (0 unexpected) in 0.301 (0.431) seconds
+Test Suite 'LouieTests.xctest' passed at 2026-12-26 04:30:51.363.
+	 Executed 71 tests, with 0 failures (0 unexpected) in 57.689 (60.010) seconds
+Test Suite 'All tests' passed at 2026-12-26 04:30:51.363.
+	 Executed 71 tests, with 0 failures (0 unexpected) in 57.689 (60.012) seconds
+2026-12-26 04:30:57.350613+0000 LouieUITests-Runner[5307:22280] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'All tests' started at 2026-12-26 04:31:16.453.
+Test Suite 'LouieUITests.xctest' started at 2026-12-26 04:31:16.455.
+Test Suite 'LouieUITests' started at 2026-12-26 04:31:16.455.
+Test Case '-[LouieUITests.LouieUITests testAccessibilityAudit]' started.
+    t =     0.03s Start Test at 2026-12-26 04:31:16.482
+objc[5307]: Class UIAccessibilityLoaderWebShared is implemented in both /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.8117.0.SdlVrR/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x10a078310) and /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.8117.0.SdlVrR/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x10a0ac398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =     1.24s Set Up
+    t =     1.38s Open com.grahamdeno.louie
+    t =     1.38s     Launch com.grahamdeno.louie
+2026-12-26 04:31:19.368 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-26 04:31:19.369 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     4.26s         Setting up automation session
+    t =    10.72s         Wait for com.grahamdeno.louie to idle
+    t =    16.89s Open com.grahamdeno.louie
+    t =    16.89s     Launch com.grahamdeno.louie
+    t =    16.89s         Terminate com.grahamdeno.louie:5336
+2026-12-26 04:31:34.371 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-26 04:31:34.372 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    18.88s         Setting up automation session
+    t =    25.41s         Wait for com.grahamdeno.louie to idle
+    t =    32.12s Open com.grahamdeno.louie
+    t =    32.12s     Launch com.grahamdeno.louie
+    t =    32.12s         Terminate com.grahamdeno.louie:5356
+2026-12-26 04:31:49.608 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-26 04:31:49.608 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    33.81s         Setting up automation session
+    t =    40.34s         Wait for com.grahamdeno.louie to idle
+    t =    45.90s Open com.grahamdeno.louie
+    t =    45.90s     Launch com.grahamdeno.louie
+    t =    45.90s         Terminate com.grahamdeno.louie:5539
+2026-12-26 04:32:03.384 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-26 04:32:03.384 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    47.33s         Setting up automation session
+    t =    53.84s         Wait for com.grahamdeno.louie to idle
+    t =    59.43s Open com.grahamdeno.louie
+    t =    59.43s     Launch com.grahamdeno.louie
+    t =    59.43s         Terminate com.grahamdeno.louie:5656
+2026-12-26 04:32:16.908 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-26 04:32:16.909 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    61.23s         Setting up automation session
+    t =    67.62s         Wait for com.grahamdeno.louie to idle
+    t =    73.55s Open com.grahamdeno.louie
+    t =    73.55s     Launch com.grahamdeno.louie
+    t =    73.55s         Terminate com.grahamdeno.louie:5771
+2026-12-26 04:32:31.021 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-26 04:32:31.022 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    75.26s         Setting up automation session
+    t =    81.04s         Wait for com.grahamdeno.louie to idle
+    t =    94.92s Open com.grahamdeno.louie
+    t =    94.92s     Launch com.grahamdeno.louie
+    t =    94.92s         Terminate com.grahamdeno.louie:5790
+2026-12-26 04:32:52.394 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-26 04:32:52.395 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    96.56s         Setting up automation session
+    t =   104.01s         Wait for com.grahamdeno.louie to idle
+    t =   109.92s Open com.grahamdeno.louie
+    t =   109.92s     Launch com.grahamdeno.louie
+    t =   109.92s         Terminate com.grahamdeno.louie:5821
+2026-12-26 04:33:07.391 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-26 04:33:07.391 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =   111.32s         Setting up automation session
+    t =   117.92s         Wait for com.grahamdeno.louie to idle
+    t =   123.23s Open com.grahamdeno.louie
+    t =   123.23s     Launch com.grahamdeno.louie
+    t =   123.23s         Terminate com.grahamdeno.louie:5844
+2026-12-26 04:33:20.780 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-26 04:33:20.780 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =   124.69s         Setting up automation session
+    t =   130.06s         Wait for com.grahamdeno.louie to idle
+    t =   136.42s Open com.grahamdeno.louie
+    t =   136.42s     Launch com.grahamdeno.louie
+    t =   136.43s         Terminate com.grahamdeno.louie:6035
+2026-12-26 04:33:33.967 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-26 04:33:33.968 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =   137.82s         Setting up automation session
+    t =   144.73s         Wait for com.grahamdeno.louie to idle
+    t =   150.40s Open com.grahamdeno.louie
+    t =   150.40s     Launch com.grahamdeno.louie
+    t =   150.40s         Terminate com.grahamdeno.louie:6241
+2026-12-26 04:33:47.889 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-26 04:33:47.890 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =   152.16s         Setting up automation session
+    t =   158.82s         Wait for com.grahamdeno.louie to idle
+    t =   164.30s Open com.grahamdeno.louie
+    t =   164.30s     Launch com.grahamdeno.louie
+    t =   164.30s         Terminate com.grahamdeno.louie:6270
+2026-12-26 04:34:01.784 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-26 04:34:01.785 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =   165.79s         Setting up automation session
+    t =   172.22s         Wait for com.grahamdeno.louie to idle
+    t =   177.11s Open com.grahamdeno.louie
+    t =   177.11s     Launch com.grahamdeno.louie
+    t =   177.11s         Terminate com.grahamdeno.louie:6289
+2026-12-26 04:34:22.604 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-26 04:34:22.605 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =   187.03s         Setting up automation session
+    t =   193.64s         Wait for com.grahamdeno.louie to idle
+    t =   199.57s Tear Down
+Test Case '-[LouieUITests.LouieUITests testAccessibilityAudit]' passed (200.293 seconds).
+Test Case '-[LouieUITests.LouieUITests testAChordIsHeldAndSlidToAnotherWord]' started.
+    t =     0.00s Start Test at 2026-12-26 04:34:36.780
+    t =     0.09s Set Up
+    t =     0.09s Open com.grahamdeno.louie
+    t =     0.09s     Launch com.grahamdeno.louie
+    t =     0.09s         Terminate com.grahamdeno.louie:6362
+2026-12-26 04:34:37.967 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-26 04:34:37.967 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     2.03s         Setting up automation session
+    t =     8.37s         Wait for com.grahamdeno.louie to idle
+    t =    12.45s Waiting 8.0s for "chord-2-1" Any to exist
+    t =    13.49s     Checking `Expect predicate `existsNoRetry == 1` for object "chord-2-1" Any`
+    t =    13.49s         Checking existence of `"chord-2-1" Any`
+    t =    14.18s Find the "chord-2-1" Any
+    t =    14.57s Press "chord-2-1" Other[0.30, 0.50] for 0.6 seconds, then drag to "chord-2-1" Other[0.30, 0.50] -> (-110.0, 30.0) with velocity of 250.00 pixels per second, and then hold for 0.3 seconds 
+    t =    14.57s     Wait for com.grahamdeno.louie to idle
+    t =    14.58s     Find the "chord-2-1" Other
+    t =    14.91s     Check for interrupting elements affecting "chord-2-1" Other
+    t =    15.15s     Synthesize event
+    t =    15.16s         Find the "chord-2-1" Other
+    t =    15.55s         Find the "chord-2-1" Other
+    t =    15.96s         Find the "chord-2-1" Other
+    t =    16.33s         Find the "chord-2-1" Other
+    t =    16.82s         Find the "chord-2-1" Other
+    t =    19.00s     Wait for com.grahamdeno.louie to idle
+    t =    19.01s Find the "chord-2-1" Other
+    t =    19.32s Find the "chord-2-1" Other
+    t =    19.62s Find the "chord-4-0" Any
+    t =    20.02s Press "chord-4-0" Other[0.30, 0.50] for 0.6 seconds, then drag to "chord-4-0" Other[0.30, 0.50] -> (150.0, 0.0) with velocity of 250.00 pixels per second, and then hold for 0.3 seconds 
+    t =    20.02s     Wait for com.grahamdeno.louie to idle
+    t =    20.03s     Find the "chord-4-0" Other
+    t =    20.37s     Check for interrupting elements affecting "chord-4-0" Other
+    t =    20.55s     Synthesize event
+    t =    20.55s         Find the "chord-4-0" Other
+    t =    20.89s         Find the "chord-4-0" Other
+    t =    21.26s         Find the "chord-4-0" Other
+    t =    21.69s         Find the "chord-4-0" Other
+    t =    22.14s         Find the "chord-4-0" Other
+    t =    24.63s     Wait for com.grahamdeno.louie to idle
+    t =    24.67s Find the "chord-4-0" Other
+    t =    25.13s Tap "Undo" Button
+    t =    25.13s     Wait for com.grahamdeno.louie to idle
+    t =    25.13s     Find the "Undo" Button
+    t =    25.35s     Check for interrupting elements affecting "Undo" Button
+    t =    25.48s     Synthesize event
+    t =    25.86s     Wait for com.grahamdeno.louie to idle
+    t =    26.65s Find the "chord-4-0" Other
+    t =    27.26s Tap "Undo" Button
+    t =    27.26s     Wait for com.grahamdeno.louie to idle
+    t =    27.26s     Find the "Undo" Button
+    t =    27.40s     Check for interrupting elements affecting "Undo" Button
+    t =    27.52s     Synthesize event
+    t =    27.85s     Wait for com.grahamdeno.louie to idle
+    t =    28.66s Find the "chord-2-1" Other
+    t =    29.01s Tear Down
+Test Case '-[LouieUITests.LouieUITests testAChordIsHeldAndSlidToAnotherWord]' passed (29.293 seconds).
+Test Case '-[LouieUITests.LouieUITests testADamagedBackupSaysSoAndChangesNothing]' started.
+    t =     0.00s Start Test at 2026-12-26 04:35:06.073
+    t =     0.03s Set Up
+    t =     0.04s Open com.grahamdeno.louie
+    t =     0.04s     Launch com.grahamdeno.louie
+    t =     0.04s         Terminate com.grahamdeno.louie:6473
+2026-12-26 04:35:33.181 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-26 04:35:33.185 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    28.10s         Setting up automation session
+    t =    35.98s         Wait for com.grahamdeno.louie to idle
+    t =    38.61s Tap "Import a backup" Button
+    t =    38.61s     Wait for com.grahamdeno.louie to idle
+    t =    38.63s     Find the "Import a backup" Button
+    t =    40.35s     Check for interrupting elements affecting "Import a backup" Button
+    t =    41.27s     Synthesize event
+    t =    41.66s     Wait for com.grahamdeno.louie to idle
+    t =    42.01s Waiting 10.0s for "Nothing was imported" Alert to exist
+    t =    43.05s     Checking `Expect predicate `existsNoRetry == 1` for object "Nothing was imported" Alert`
+    t =    43.05s         Checking existence of `"Nothing was imported" Alert`
+    t =    43.21s Checking existence of `StaticText (First Match)`
+    t =    43.39s Tap "OK" Button
+    t =    43.39s     Wait for com.grahamdeno.louie to idle
+    t =    43.39s     Find the "OK" Button
+    t =    43.57s     Check for interrupting elements affecting "OK" Button
+    t =    43.77s     Synthesize event
+    t =    44.19s     Wait for com.grahamdeno.louie to idle
+    t =    44.63s Tap "Songbook" Button
+    t =    44.63s     Wait for com.grahamdeno.louie to idle
+    t =    44.64s     Find the "Songbook" Button
+    t =    45.16s     Check for interrupting elements affecting "book.closed" Button
+    t =    45.35s     Synthesize event
+    t =    45.77s     Wait for com.grahamdeno.louie to idle
+    t =    48.30s Waiting 5.0s for "song-grace" Button to exist
+    t =    49.34s     Checking `Expect predicate `existsNoRetry == 1` for object "song-grace" Button`
+    t =    49.35s         Checking existence of `"song-grace" Button`
+    t =    49.68s Tear Down
+Test Case '-[LouieUITests.LouieUITests testADamagedBackupSaysSoAndChangesNothing]' passed (50.234 seconds).
+Test Case '-[LouieUITests.LouieUITests testAddASongByHand]' started.
+    t =     0.00s Start Test at 2026-12-26 04:35:56.310
+    t =     0.04s Set Up
+    t =     0.04s Open com.grahamdeno.louie
+    t =     0.04s     Launch com.grahamdeno.louie
+    t =     0.04s         Terminate com.grahamdeno.louie:7552
+2026-12-26 04:35:57.373 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-26 04:35:57.373 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.57s         Setting up automation session
+    t =     7.80s         Wait for com.grahamdeno.louie to idle
+    t =    10.58s Tap "Add a song" Button
+    t =    10.58s     Wait for com.grahamdeno.louie to idle
+    t =    10.59s     Find the "Add a song" Button
+    t =    12.07s     Check for interrupting elements affecting "plus" Button
+    t =    12.36s     Synthesize event
+    t =    12.72s     Wait for com.grahamdeno.louie to idle
+    t =    13.68s Waiting 5.0s for "song-text" TextView to exist
+    t =    14.72s     Checking `Expect predicate `existsNoRetry == 1` for object "song-text" TextView`
+    t =    14.72s         Checking existence of `"song-text" TextView`
+    t =    14.99s Tap "song-text" TextView
+    t =    14.99s     Wait for com.grahamdeno.louie to idle
+    t =    15.00s     Find the "song-text" TextView
+    t =    15.14s     Check for interrupting elements affecting "song-text" TextView
+    t =    15.26s     Synthesize event
+    t =    15.57s     Wait for com.grahamdeno.louie to idle
+    t =    19.74s Type '[G]Made up [C]word...' into "song-text" TextView
+    t =    19.74s     Wait for com.grahamdeno.louie to idle
+    t =    20.03s     Find the "song-text" TextView
+    t =    20.61s     Check for interrupting elements affecting "song-text" TextView
+    t =    21.42s     Synthesize event
+    t =    22.13s     Wait for com.grahamdeno.louie to idle
+    t =    22.14s Tap "Add" Button
+    t =    22.14s     Wait for com.grahamdeno.louie to idle
+    t =    22.15s     Find the "Add" Button
+    t =    22.37s     Check for interrupting elements affecting "Add" Button
+    t =    22.54s     Synthesize event
+    t =    22.87s     Wait for com.grahamdeno.louie to idle
+    t =    24.53s Waiting 5.0s for "Untitled" StaticText to exist
+    t =    25.56s     Checking `Expect predicate `existsNoRetry == 1` for object "Untitled" StaticText`
+    t =    25.56s         Checking existence of `"Untitled" StaticText`
+    t =    26.62s Tear Down
+Test Case '-[LouieUITests.LouieUITests testAddASongByHand]' passed (29.802 seconds).
+Test Case '-[LouieUITests.LouieUITests testAPinchMakesTheWordsSmaller]' started.
+    t =     0.00s Start Test at 2026-12-26 04:36:26.113
+    t =     0.06s Set Up
+    t =     0.07s Open com.grahamdeno.louie
+    t =     0.07s     Launch com.grahamdeno.louie
+    t =     0.07s         Terminate com.grahamdeno.louie:8090
+2026-12-26 04:36:39.548 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-26 04:36:39.549 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    20.61s         Setting up automation session
+    t =    22.49s         Wait for com.grahamdeno.louie to idle
+    t =    25.37s Waiting 5.0s for "tools" Button to exist
+    t =    26.37s     Checking `Expect predicate `existsNoRetry == 1` for object "tools" Button`
+    t =    26.37s         Checking existence of `"tools" Button`
+    t =    29.92s Pinch with scale 0.4, velocity -1 in StaticText (First Match)
+    t =    29.92s     Wait for com.grahamdeno.louie to idle
+    t =    29.94s     Find the StaticText (First Match)
+    t =    30.29s     Check for interrupting elements affecting "I walked along the harbour in the grey of the morning. Chords: Am, F" StaticText
+    t =    32.42s     Synthesize event
+    t =    34.95s         Pinching with rect {{50, 358}, {293.21428571428572, 107.14285714285717}}
+    t =    35.80s     Wait for com.grahamdeno.louie to idle
+    t =    35.80s Tap "tools" Button
+    t =    35.80s     Wait for com.grahamdeno.louie to idle
+    t =    35.83s     Find the "tools" Button
+    t =    36.09s     Check for interrupting elements affecting "tools" Button
+    t =    36.21s     Synthesize event
+    t =    36.56s     Wait for com.grahamdeno.louie to idle
+    t =    37.11s Waiting 5.0s for Any (First Match) to exist
+    t =    38.15s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    38.15s         Checking existence of `Any (First Match)`
+    t =    42.42s         Capturing element debug description
+    t =    42.43s     Checking existence of `Any (First Match)`
+    t =    47.28s Find the Any (First Match)
+    t =    50.80s Tear Down
+Test Case '-[LouieUITests.LouieUITests testAPinchMakesTheWordsSmaller]' passed (53.723 seconds).
+Test Case '-[LouieUITests.LouieUITests testAPlayedSongIsCounted]' started.
+    t =     0.00s Start Test at 2026-12-26 04:37:19.836
+    t =     0.09s Set Up
+    t =     0.09s Open com.grahamdeno.louie
+    t =     0.09s     Launch com.grahamdeno.louie
+    t =     0.09s         Terminate com.grahamdeno.louie:8788
+2026-12-26 04:37:21.101 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-26 04:37:21.101 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     3.10s         Setting up automation session
+    t =    10.50s         Wait for com.grahamdeno.louie to idle
+    t =    14.18s Tap "song-lantern" Button
+    t =    14.18s     Wait for com.grahamdeno.louie to idle
+    t =    14.20s     Find the "song-lantern" Button
+    t =    14.92s     Check for interrupting elements affecting "song-lantern" Button
+    t =    15.05s     Synthesize event
+    t =    15.41s     Wait for com.grahamdeno.louie to idle
+    t =    16.02s Tap "play" Button
+    t =    16.02s     Wait for com.grahamdeno.louie to idle
+    t =    16.64s     Find the "play" Button
+    t =    16.99s     Check for interrupting elements affecting "play" Button
+    t =    17.09s     Synthesize event
+    t =    17.47s     Wait for com.grahamdeno.louie to idle
+    t =    51.10s Waiting 70.0s for StaticText (First Match) to exist
+    t =    52.16s     Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
+    t =    52.16s         Checking existence of `StaticText (First Match)`
+    t =    52.32s         Capturing element debug description
+    t =    53.16s     Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
+    t =    53.16s         Checking existence of `StaticText (First Match)`
+    t =    53.32s         Capturing element debug description
+    t =    54.15s     Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
+    t =    54.16s         Checking existence of `StaticText (First Match)`
+    t =    54.52s Tap "celebration-done" Button
+    t =    54.52s     Wait for com.grahamdeno.louie to idle
+    t =    54.54s     Find the "celebration-done" Button
+    t =    55.21s     Check for interrupting elements affecting "celebration-done" Button
+    t =    55.43s     Synthesize event
+    t =    55.82s     Wait for com.grahamdeno.louie to idle
+    t =    55.83s Waiting 5.0s for "play" Button to exist
+    t =    56.88s     Checking `Expect predicate `existsNoRetry == 1` for object "play" Button`
+    t =    56.88s         Checking existence of `"play" Button`
+    t =    56.98s Find the "play" Button
+    t =    57.10s Tear Down
+Test Case '-[LouieUITests.LouieUITests testAPlayedSongIsCounted]' passed (57.513 seconds).
+Test Case '-[LouieUITests.LouieUITests testASongPlaysWithItsRecording]' started.
+    t =     0.00s Start Test at 2026-12-26 04:38:17.350
+    t =     0.07s Set Up
+    t =     0.07s Open com.grahamdeno.louie
+    t =     0.07s     Launch com.grahamdeno.louie
+    t =     0.07s         Terminate com.grahamdeno.louie:9168
+2026-12-26 04:38:18.472 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-26 04:38:18.472 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     2.13s         Setting up automation session
+    t =     9.76s         Wait for com.grahamdeno.louie to idle
+    t =    12.61s Waiting 8.0s for "play-with-apple-music" Button to exist
+    t =    13.65s     Checking `Expect predicate `existsNoRetry == 1` for object "play-with-apple-music" Button`
+    t =    13.65s         Checking existence of `"play-with-apple-music" Button`
+    t =    14.26s Tap "play-with-apple-music" Button
+    t =    14.26s     Wait for com.grahamdeno.louie to idle
+    t =    14.28s     Find the "play-with-apple-music" Button
+    t =    14.41s     Check for interrupting elements affecting "play-with-apple-music" Button
+    t =    14.47s     Synthesize event
+    t =    14.79s     Wait for com.grahamdeno.louie to idle
+    t =    15.26s Waiting 5.0s for "track-101" Button to exist
+    t =    16.28s     Checking `Expect predicate `existsNoRetry == 1` for object "track-101" Button`
+    t =    16.28s         Checking existence of `"track-101" Button`
+    t =    16.42s Find the "track-101" Button
+    t =    16.55s Tap "use-recording" Button
+    t =    16.56s     Wait for com.grahamdeno.louie to idle
+    t =    16.56s     Find the "use-recording" Button
+    t =    16.68s     Check for interrupting elements affecting "use-recording" Button
+    t =    16.77s     Synthesize event
+    t =    17.09s     Wait for com.grahamdeno.louie to idle
+    t =    17.30s Waiting 5.0s for "recording" Button to exist
+    t =    18.34s     Checking `Expect predicate `existsNoRetry == 1` for object "recording" Button`
+    t =    18.34s         Checking existence of `"recording" Button`
+    t =    18.42s Checking existence of `"play-with-apple-music" Button`
+    t =    18.49s Tap "play" Button
+    t =    18.49s     Wait for com.grahamdeno.louie to idle
+    t =    18.50s     Find the "play" Button
+    t =    18.57s     Check for interrupting elements affecting "play" Button
+    t =    18.67s     Synthesize event
+    t =    19.00s     Wait for com.grahamdeno.louie to idle
+    t =    23.04s Checking existence of `"play" Button`
+    t =    23.12s Tap Target Application 'com.grahamdeno.louie'[0.50, 0.60]
+    t =    23.12s     Wait for com.grahamdeno.louie to idle
+    t =    23.12s     Find the Target Application 'com.grahamdeno.louie'
+    t =    23.20s     Check for interrupting elements affecting "Louie" Application
+    t =    23.25s     Synthesize event
+    t =    23.26s         Find the Target Application 'com.grahamdeno.louie'
+    t =    23.31s         Find the Target Application 'com.grahamdeno.louie'
+    t =    23.36s         Find the Target Application 'com.grahamdeno.louie'
+    t =    23.70s     Wait for com.grahamdeno.louie to idle
+    t =    23.73s Waiting 3.0s for "play" Button to exist
+    t =    24.78s     Checking `Expect predicate `existsNoRetry == 1` for object "play" Button`
+    t =    24.79s         Checking existence of `"play" Button`
+    t =    24.87s Find the "play" Button
+    t =    24.93s Checking existence of `"recording-time" Any`
+    t =    25.01s Find the "recording-time" Any
+    t =    25.09s Tap "recording" Button
+    t =    25.09s     Wait for com.grahamdeno.louie to idle
+    t =    25.10s     Find the "recording" Button
+    t =    25.15s     Check for interrupting elements affecting "recording" Button
+    t =    25.22s     Synthesize event
+    t =    25.55s     Wait for com.grahamdeno.louie to idle
+    t =    25.64s Waiting 5.0s for "with-recording" Switch to exist
+    t =    26.69s     Checking `Expect predicate `existsNoRetry == 1` for object "with-recording" Switch`
+    t =    26.69s         Checking existence of `"with-recording" Switch`
+    t =    26.95s Tap "with-recording" Switch[0.93, 0.50]
+    t =    26.95s     Wait for com.grahamdeno.louie to idle
+    t =    26.96s     Find the "with-recording" Switch
+    t =    27.17s     Check for interrupting elements affecting "with-recording" Switch
+    t =    27.29s     Synthesize event
+    t =    27.30s         Find the "with-recording" Switch
+    t =    27.53s         Find the "with-recording" Switch
+    t =    27.81s         Find the "with-recording" Switch
+    t =    28.35s     Wait for com.grahamdeno.louie to idle
+    t =    29.69s Tap "Done" Button
+    t =    29.69s     Wait for com.grahamdeno.louie to idle
+    t =    29.70s     Find the "Done" Button
+    t =    29.91s     Check for interrupting elements affecting "Done" Button
+    t =    30.01s     Synthesize event
+    t =    30.36s     Wait for com.grahamdeno.louie to idle
+    t =    30.85s Waiting 5.0s for "play-with-apple-music" Button to exist
+    t =    31.87s     Checking `Expect predicate `existsNoRetry == 1` for object "play-with-apple-music" Button`
+    t =    31.87s         Checking existence of `"play-with-apple-music" Button`
+    t =    31.94s Checking existence of `"Song length" Button`
+    t =    31.98s Tear Down
+Test Case '-[LouieUITests.LouieUITests testASongPlaysWithItsRecording]' passed (32.834 seconds).
+Test Case '-[LouieUITests.LouieUITests testFillTheRestThenMoveAChordInEveryVerse]' started.
+    t =     0.00s Start Test at 2026-12-26 04:38:50.185
+    t =     0.05s Set Up
+    t =     0.05s Open com.grahamdeno.louie
+    t =     0.05s     Launch com.grahamdeno.louie
+    t =     0.05s         Terminate com.grahamdeno.louie:11293
+2026-12-26 04:38:51.264 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-26 04:38:51.266 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.81s         Setting up automation session
+    t =     8.65s         Wait for com.grahamdeno.louie to idle
+    t =    12.52s Waiting 8.0s for "fill-the-rest" Button to exist
+    t =    13.57s     Checking `Expect predicate `existsNoRetry == 1` for object "fill-the-rest" Button`
+    t =    13.57s         Checking existence of `"fill-the-rest" Button`
+    t =    14.15s Checking existence of `"chord-10-0" Any`
+    t =    14.40s Tap "fill-the-rest" Button
+    t =    14.40s     Wait for com.grahamdeno.louie to idle
+    t =    14.40s     Find the "fill-the-rest" Button
+    t =    14.61s     Check for interrupting elements affecting "fill-the-rest" Button
+    t =    14.79s     Synthesize event
+    t =    15.13s     Wait for com.grahamdeno.louie to idle
+    t =    15.28s Waiting 5.0s for "fill-1" Button to exist
+    t =    16.28s     Checking `Expect predicate `existsNoRetry == 1` for object "fill-1" Button`
+    t =    16.28s         Checking existence of `"fill-1" Button`
+    t =    16.58s Find the "fill-1" Button
+    t =    16.86s Find the "fill-2" Button
+    t =    17.06s Find the "fill-3" Button
+    t =    17.26s Tap "show-me" Button
+    t =    17.26s     Wait for com.grahamdeno.louie to idle
+    t =    17.26s     Find the "show-me" Button
+    t =    17.46s     Check for interrupting elements affecting "show-me" Button
+    t =    17.62s     Synthesize event
+    t =    17.94s     Wait for com.grahamdeno.louie to idle
+    t =    19.31s Waiting 5.0s for "chord-10-0" Any to exist
+    t =    20.37s     Checking `Expect predicate `existsNoRetry == 1` for object "chord-10-0" Any`
+    t =    20.37s         Checking existence of `"chord-10-0" Any`
+    t =    21.63s Find the "chord-10-0" Any
+    t =    22.48s Find the "keep" Button
+    t =    22.70s Tap "skip-3" Button
+    t =    22.70s     Wait for com.grahamdeno.louie to idle
+    t =    22.70s     Find the "skip-3" Button
+    t =    22.95s     Check for interrupting elements affecting "skip-3" Button
+    t =    23.16s     Synthesize event
+    t =    23.49s     Wait for com.grahamdeno.louie to idle
+    t =    23.49s Find the "keep" Button
+    t =    23.76s Tap "skip-3" Button
+    t =    23.76s     Wait for com.grahamdeno.louie to idle
+    t =    23.77s     Find the "skip-3" Button
+    t =    23.97s     Check for interrupting elements affecting "skip-3" Button
+    t =    24.13s     Synthesize event
+    t =    24.44s     Wait for com.grahamdeno.louie to idle
+    t =    24.44s Tap "Cancel" Button
+    t =    24.44s     Wait for com.grahamdeno.louie to idle
+    t =    24.45s     Find the "Cancel" Button
+    t =    24.57s     Check for interrupting elements affecting "Cancel" Button
+    t =    24.82s     Synthesize event
+    t =    25.20s     Wait for com.grahamdeno.louie to idle
+    t =    25.64s Waiting 5.0s for "show-me" Button to exist
+    t =    26.68s     Checking `Expect predicate `existsNoRetry == 1` for object "show-me" Button`
+    t =    26.68s         Checking existence of `"show-me" Button`
+    t =    26.97s Tap "Cancel" Button
+    t =    26.97s     Wait for com.grahamdeno.louie to idle
+    t =    26.97s     Find the "Cancel" Button
+    t =    27.08s     Check for interrupting elements affecting "Cancel" Button
+    t =    27.32s     Synthesize event
+    t =    27.65s     Wait for com.grahamdeno.louie to idle
+    t =    28.36s Waiting 5.0s for "fill-the-rest" Button to exist
+    t =    29.39s     Checking `Expect predicate `existsNoRetry == 1` for object "fill-the-rest" Button`
+    t =    29.39s         Checking existence of `"fill-the-rest" Button`
+    t =    29.68s Find the "Undo" Button
+    t =    29.95s Tap "fill-the-rest" Button
+    t =    29.95s     Wait for com.grahamdeno.louie to idle
+    t =    29.95s     Find the "fill-the-rest" Button
+    t =    30.12s     Check for interrupting elements affecting "fill-the-rest" Button
+    t =    30.31s     Synthesize event
+    t =    30.65s     Wait for com.grahamdeno.louie to idle
+    t =    31.18s Tap "show-me" Button
+    t =    31.18s     Wait for com.grahamdeno.louie to idle
+    t =    31.18s     Find the "show-me" Button
+    t =    31.51s     Check for interrupting elements affecting "show-me" Button
+    t =    31.72s     Synthesize event
+    t =    32.05s     Wait for com.grahamdeno.louie to idle
+    t =    32.52s Waiting 5.0s for "keep" Button to exist
+    t =    33.53s     Checking `Expect predicate `existsNoRetry == 1` for object "keep" Button`
+    t =    33.54s         Checking existence of `"keep" Button`
+    t =    33.82s Tap "keep" Button
+    t =    33.82s     Wait for com.grahamdeno.louie to idle
+    t =    33.83s     Find the "keep" Button
+    t =    34.07s     Check for interrupting elements affecting "keep" Button
+    t =    34.30s     Synthesize event
+    t =    34.64s     Wait for com.grahamdeno.louie to idle
+    t =    35.29s Waiting 5.0s for "chord-10-1" Any to exist
+    t =    36.36s     Checking `Expect predicate `existsNoRetry == 1` for object "chord-10-1" Any`
+    t =    36.36s         Checking existence of `"chord-10-1" Any`
+    t =    37.19s Find the "chord-10-1" Any
+    t =    37.86s Press "chord-2-1" Any[0.30, 0.50] for 0.6 seconds, then drag to "chord-2-1" Any[0.30, 0.50] -> (-150.0, 30.0) with velocity of 250.00 pixels per second, and then hold for 0.3 seconds 
+    t =    37.86s     Wait for com.grahamdeno.louie to idle
+    t =    37.87s     Find the "chord-2-1" Any
+    t =    38.33s     Check for interrupting elements affecting "chord-2-1" Other
+    t =    38.66s     Synthesize event
+    t =    38.67s         Find the "chord-2-1" Other
+    t =    39.07s         Find the "chord-2-1" Other
+    t =    39.43s         Find the "chord-2-1" Other
+    t =    39.81s         Find the "chord-2-1" Other
+    t =    40.10s         Find the "chord-2-1" Other
+    t =    42.18s     Wait for com.grahamdeno.louie to idle
+    t =    42.21s Waiting 5.0s for "move-everywhere" Button to exist
+    t =    43.25s     Checking `Expect predicate `existsNoRetry == 1` for object "move-everywhere" Button`
+    t =    43.25s         Checking existence of `"move-everywhere" Button`
+    t =    43.51s Find the "move-everywhere" Button
+    t =    43.75s Find the "chord-10-1" Other
+    t =    44.37s Tap "move-everywhere" Button
+    t =    44.37s     Wait for com.grahamdeno.louie to idle
+    t =    44.40s     Find the "move-everywhere" Button
+    t =    44.60s     Check for interrupting elements affecting "move-everywhere" Button
+    t =    44.80s     Synthesize event
+    t =    45.13s     Wait for com.grahamdeno.louie to idle
+    t =    45.15s Find the "chord-10-1" Other
+    t =    45.77s Tap "Undo" Button
+    t =    45.77s     Wait for com.grahamdeno.louie to idle
+    t =    45.78s     Find the "Undo" Button
+    t =    46.07s     Check for interrupting elements affecting "Undo" Button
+    t =    46.31s     Synthesize event
+    t =    46.66s     Wait for com.grahamdeno.louie to idle
+    t =    47.56s Find the "chord-10-1" Other
+    t =    48.23s Tap "Undo" Button
+    t =    48.23s     Wait for com.grahamdeno.louie to idle
+    t =    48.24s     Find the "Undo" Button
+    t =    48.54s     Check for interrupting elements affecting "Undo" Button
+    t =    48.81s     Synthesize event
+    t =    49.19s     Wait for com.grahamdeno.louie to idle
+    t =    50.07s Checking existence of `"chord-10-0" Any`
+    t =    50.40s Find the "Undo" Button
+    t =    50.69s Tear Down
+Test Case '-[LouieUITests.LouieUITests testFillTheRestThenMoveAChordInEveryVerse]' passed (51.053 seconds).
+Test Case '-[LouieUITests.LouieUITests testGetASongAndAddIt]' started.
+    t =     0.00s Start Test at 2026-12-26 04:39:41.239
+    t =     0.09s Set Up
+    t =     0.09s Open com.grahamdeno.louie
+    t =     0.09s     Launch com.grahamdeno.louie
+    t =     0.10s         Terminate com.grahamdeno.louie:12676
+2026-12-26 04:39:42.407 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-26 04:39:42.407 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.79s         Setting up automation session
+    t =    12.44s         Wait for com.grahamdeno.louie to idle
+    t =    15.45s Tap "Search or add a song" TextField
+    t =    15.45s     Wait for com.grahamdeno.louie to idle
+    t =    15.45s     Find the "Search or add a song" TextField
+    t =    16.20s     Check for interrupting elements affecting "Search or add a song" TextField
+    t =    16.30s     Synthesize event
+    t =    16.66s     Wait for com.grahamdeno.louie to idle
+    t =    18.97s Type 'down in the valley' into "Search or add a song" TextField
+    t =    18.97s     Wait for com.grahamdeno.louie to idle
+    t =    19.45s     Find the "Search or add a song" TextField
+    t =    19.99s     Check for interrupting elements affecting "Search or add a song" TextField
+    t =    20.17s     Synthesize event
+    t =    20.70s     Wait for com.grahamdeno.louie to idle
+    t =    20.70s Tap "Get the song" Button
+    t =    20.70s     Wait for com.grahamdeno.louie to idle
+    t =    20.71s     Find the "Get the song" Button
+    t =    20.81s     Check for interrupting elements affecting "Get the song" Button
+    t =    20.90s     Synthesize event
+    t =    21.22s     Wait for com.grahamdeno.louie to idle
+    t =    22.09s Waiting 20.0s for "Add to my songs" Button to exist
+    t =    23.10s     Checking `Expect predicate `existsNoRetry == 1` for object "Add to my songs" Button`
+    t =    23.10s         Checking existence of `"Add to my songs" Button`
+    t =    23.34s Find the "found-title" StaticText
+    t =    23.63s Swipe down Target Application 'com.grahamdeno.louie'
+    t =    23.63s     Wait for com.grahamdeno.louie to idle
+    t =    23.63s     Find the Target Application 'com.grahamdeno.louie'
+    t =    23.80s     Check for interrupting elements affecting "Louie" Application
+    t =    24.02s     Synthesize event
+    t =    24.45s     Wait for com.grahamdeno.louie to idle
+    t =    25.12s Waiting 3.0s for "found-bar" Button to exist
+    t =    26.16s     Checking `Expect predicate `existsNoRetry == 1` for object "found-bar" Button`
+    t =    26.17s         Checking existence of `"found-bar" Button`
+    t =    26.30s Waiting 5.0s for "found-bar" Button to exist
+    t =    27.36s     Checking `Expect predicate `existsNoRetry == 1` for object "found-bar" Button`
+    t =    27.36s         Checking existence of `"found-bar" Button`
+    t =    27.45s Tap "found-bar" Button
+    t =    27.45s     Wait for com.grahamdeno.louie to idle
+    t =    27.46s     Find the "found-bar" Button
+    t =    27.56s     Check for interrupting elements affecting "found-bar" Button
+    t =    27.65s     Synthesize event
+    t =    27.98s     Wait for com.grahamdeno.louie to idle
+    t =    28.44s Tap "Add to my songs" Button
+    t =    28.44s     Wait for com.grahamdeno.louie to idle
+    t =    28.90s     Find the "Add to my songs" Button
+    t =    29.20s     Check for interrupting elements affecting "Add to my songs" Button
+    t =    29.45s     Synthesize event
+    t =    29.81s     Wait for com.grahamdeno.louie to idle
+    t =    30.79s Waiting 8.0s for StaticText (First Match) to exist
+    t =    31.83s     Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
+    t =    31.83s         Checking existence of `StaticText (First Match)`
+    t =    31.92s Tear Down
+Test Case '-[LouieUITests.LouieUITests testGetASongAndAddIt]' passed (32.213 seconds).
+Test Case '-[LouieUITests.LouieUITests testImportShowsCountsThenBringsTheSongs]' started.
+    t =     0.00s Start Test at 2026-12-26 04:40:13.453
+    t =     0.05s Set Up
+    t =     0.05s Open com.grahamdeno.louie
+    t =     0.05s     Launch com.grahamdeno.louie
+    t =     0.05s         Terminate com.grahamdeno.louie:14761
+2026-12-26 04:40:14.539 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-26 04:40:14.539 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.33s         Setting up automation session
+    t =    10.04s         Wait for com.grahamdeno.louie to idle
+    t =    12.65s Tap "Import a backup" Button
+    t =    12.65s     Wait for com.grahamdeno.louie to idle
+    t =    12.66s     Find the "Import a backup" Button
+    t =    13.36s     Check for interrupting elements affecting "Import a backup" Button
+    t =    13.44s     Synthesize event
+    t =    13.81s     Wait for com.grahamdeno.louie to idle
+    t =    13.95s Waiting 10.0s for "Import this backup?" StaticText to exist
+    t =    14.98s     Checking `Expect predicate `existsNoRetry == 1` for object "Import this backup?" StaticText`
+    t =    14.98s         Checking existence of `"Import this backup?" StaticText`
+    t =    15.17s Checking existence of `"import-Songs" Any`
+    t =    15.61s Find the "import-Songs" Any
+    t =    15.87s Checking existence of `"import-Sets" Any`
+    t =    16.14s Find the "import-Sets" Any
+    t =    16.40s Checking existence of `"import-Plays" Any`
+    t =    16.71s Find the "import-Plays" Any
+    t =    17.03s Tap "Import" Button
+    t =    17.03s     Wait for com.grahamdeno.louie to idle
+    t =    17.05s     Find the "Import" Button
+    t =    17.17s     Check for interrupting elements affecting "Import" Button
+    t =    17.28s     Synthesize event
+    t =    17.65s     Wait for com.grahamdeno.louie to idle
+    t =    19.47s Waiting 5.0s for "Imported" Alert to exist
+    t =    20.50s     Checking `Expect predicate `existsNoRetry == 1` for object "Imported" Alert`
+    t =    20.50s         Checking existence of `"Imported" Alert`
+    t =    20.77s Tap "OK" Button
+    t =    20.77s     Wait for com.grahamdeno.louie to idle
+    t =    20.78s     Find the "OK" Button
+    t =    20.95s     Check for interrupting elements affecting "OK" Button
+    t =    21.13s     Synthesize event
+    t =    21.45s     Wait for com.grahamdeno.louie to idle
+    t =    21.89s Waiting 5.0s for "song-grace" Button to exist
+    t =    22.93s     Checking `Expect predicate `existsNoRetry == 1` for object "song-grace" Button`
+    t =    22.93s         Checking existence of `"song-grace" Button`
+    t =    23.25s Tear Down
+Test Case '-[LouieUITests.LouieUITests testImportShowsCountsThenBringsTheSongs]' passed (23.599 seconds).
+Test Case '-[LouieUITests.LouieUITests testOpenPlayAndStopASong]' started.
+    t =     0.00s Start Test at 2026-12-26 04:40:37.053
+    t =     0.05s Set Up
+    t =     0.05s Open com.grahamdeno.louie
+    t =     0.05s     Launch com.grahamdeno.louie
+    t =     0.05s         Terminate com.grahamdeno.louie:15663
+2026-12-26 04:40:38.129 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-26 04:40:38.129 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.32s         Setting up automation session
+    t =    10.29s         Wait for com.grahamdeno.louie to idle
+    t =    13.33s Tap "song-lantern" Button
+    t =    13.33s     Wait for com.grahamdeno.louie to idle
+    t =    13.33s     Find the "song-lantern" Button
+    t =    14.42s     Check for interrupting elements affecting "song-lantern" Button
+    t =    14.57s     Synthesize event
+    t =    14.90s     Wait for com.grahamdeno.louie to idle
+    t =    15.54s Waiting 5.0s for StaticText (First Match) to exist
+    t =    16.58s     Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
+    t =    16.59s         Checking existence of `StaticText (First Match)`
+    t =    16.83s Tap "play" Button
+    t =    16.83s     Wait for com.grahamdeno.louie to idle
+    t =    16.84s     Find the "play" Button
+    t =    17.05s     Check for interrupting elements affecting "play" Button
+    t =    17.14s     Synthesize event
+    t =    17.49s     Wait for com.grahamdeno.louie to idle
+    t =    17.58s Find the "play" Button
+    t =    18.09s Find the StaticText (First Match)
+    t =    18.49s Find the "I walked along the harbour in the grey of the morning. Chords: Am, F" StaticText
+    t =    19.42s Find the "I walked along the harbour in the grey of the morning. Chords: Am, F" StaticText
+    t =    20.47s Find the "I walked along the harbour in the grey of the morning. Chords: Am, F" StaticText
+    t =    21.76s Find the "I walked along the harbour in the grey of the morning. Chords: Am, F" StaticText
+    t =    21.89s Find the "I walked along the harbour in the grey of the morning. Chords: Am, F" StaticText
+    t =    22.03s Find the "I walked along the harbour in the grey of the morning. Chords: Am, F" StaticText
+    t =    22.18s Find the "I walked along the harbour in the grey of the morning. Chords: Am, F" StaticText
+    t =    22.32s Find the "I walked along the harbour in the grey of the morning. Chords: Am, F" StaticText
+    t =    22.45s Find the "I walked along the harbour in the grey of the morning. Chords: Am, F" StaticText
+    t =    22.64s Find the "I walked along the harbour in the grey of the morning. Chords: Am, F" StaticText
+    t =    22.83s Find the "I walked along the harbour in the grey of the morning. Chords: Am, F" StaticText
+    t =    23.02s Find the "I walked along the harbour in the grey of the morning. Chords: Am, F" StaticText
+    t =    23.18s Find the "I walked along the harbour in the grey of the morning. Chords: Am, F" StaticText
+    t =    24.32s Checking existence of `"play" Button`
+    t =    24.39s Checking existence of `"play" Button`
+    t =    24.45s Checking existence of `"play" Button`
+    t =    24.49s Checking existence of `"play" Button`
+    t =    24.56s Checking existence of `"play" Button`
+    t =    24.66s Checking existence of `"play" Button`
+    t =    24.72s Checking existence of `"play" Button`
+    t =    24.78s Checking existence of `"play" Button`
+    t =    24.86s Checking existence of `"play" Button`
+    t =    24.95s Checking existence of `"play" Button`
+    t =    25.01s Checking existence of `"play" Button`
+    t =    25.06s Find the StaticText (First Match)
+    t =    25.19s Tap Target Application 'com.grahamdeno.louie'[0.50, 0.60]
+    t =    25.19s     Wait for com.grahamdeno.louie to idle
+    t =    25.20s     Find the Target Application 'com.grahamdeno.louie'
+    t =    25.25s     Check for interrupting elements affecting "Louie" Application
+    t =    25.35s     Synthesize event
+    t =    25.36s         Find the Target Application 'com.grahamdeno.louie'
+    t =    25.41s         Find the Target Application 'com.grahamdeno.louie'
+    t =    25.46s         Find the Target Application 'com.grahamdeno.louie'
+    t =    25.84s     Wait for com.grahamdeno.louie to idle
+    t =    25.90s Waiting 3.0s for "play" Button to exist
+    t =    26.95s     Checking `Expect predicate `existsNoRetry == 1` for object "play" Button`
+    t =    26.95s         Checking existence of `"play" Button`
+    t =    27.03s Find the "play" Button
+    t =    27.10s Find the "Your voice is a lantern in the window. Chords: Am, F" StaticText
+    t =    28.95s Find the "Your voice is a lantern in the window. Chords: Am, F" StaticText
+    t =    29.04s Tap "play" Button
+    t =    29.04s     Wait for com.grahamdeno.louie to idle
+    t =    29.05s     Find the "play" Button
+    t =    29.10s     Check for interrupting elements affecting "play" Button
+    t =    29.17s     Synthesize event
+    t =    29.49s     Wait for com.grahamdeno.louie to idle
+    t =    30.51s Find the "Your voice is a lantern in the window. Chords: Am, F" StaticText
+    t =    30.61s Tap Target Application 'com.grahamdeno.louie'[0.50, 0.60]
+    t =    30.61s     Wait for com.grahamdeno.louie to idle
+    t =    30.61s     Find the Target Application 'com.grahamdeno.louie'
+    t =    30.69s     Check for interrupting elements affecting "Louie" Application
+    t =    30.76s     Synthesize event
+    t =    30.77s         Find the Target Application 'com.grahamdeno.louie'
+    t =    30.84s         Find the Target Application 'com.grahamdeno.louie'
+    t =    30.91s         Find the Target Application 'com.grahamdeno.louie'
+    t =    31.25s     Wait for com.grahamdeno.louie to idle
+    t =    31.33s Waiting 3.0s for "play" Button to exist
+    t =    32.38s     Checking `Expect predicate `existsNoRetry == 1` for object "play" Button`
+    t =    32.38s         Checking existence of `"play" Button`
+    t =    32.48s Tap "back" Button
+    t =    32.48s     Wait for com.grahamdeno.louie to idle
+    t =    32.48s     Find the "back" Button
+    t =    32.57s     Check for interrupting elements affecting "back" Button
+    t =    32.64s     Synthesize event
+    t =    32.66s         Scroll element to visible
+    t =    32.68s         Find the "back" Button
+    t =    32.79s         Computed hit point {42, 62} after scrolling to visible
+    t =    33.09s     Wait for com.grahamdeno.louie to idle
+    t =    33.56s Waiting 5.0s for "song-lantern" Button to exist
+    t =    34.59s     Checking `Expect predicate `existsNoRetry == 1` for object "song-lantern" Button`
+    t =    34.59s         Checking existence of `"song-lantern" Button`
+    t =    34.75s Tear Down
+Test Case '-[LouieUITests.LouieUITests testOpenPlayAndStopASong]' passed (35.111 seconds).
+Test Case '-[LouieUITests.LouieUITests testPracticingAPartGoesAround]' started.
+    t =     0.00s Start Test at 2026-12-26 04:41:12.165
+    t =     0.04s Set Up
+    t =     0.04s Open com.grahamdeno.louie
+    t =     0.04s     Launch com.grahamdeno.louie
+    t =     0.04s         Terminate com.grahamdeno.louie:16746
+2026-12-26 04:41:13.242 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-26 04:41:13.242 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.33s         Setting up automation session
+    t =    10.91s         Wait for com.grahamdeno.louie to idle
+    t =    15.18s Waiting 5.0s for "Chorus" Button to exist
+    t =    16.19s     Checking `Expect predicate `existsNoRetry == 1` for object "Chorus" Button`
+    t =    16.19s         Checking existence of `"Chorus" Button`
+    t =    16.91s Tap "Chorus" Button
+    t =    16.91s     Wait for com.grahamdeno.louie to idle
+    t =    16.93s     Find the "Chorus" Button
+    t =    17.20s     Check for interrupting elements affecting "Chorus" Button
+    t =    17.51s     Synthesize event
+    t =    17.97s     Wait for com.grahamdeno.louie to idle
+    t =    19.13s Tap "Done" Button
+    t =    19.13s     Wait for com.grahamdeno.louie to idle
+    t =    19.14s     Find the "Done" Button
+    t =    19.34s     Check for interrupting elements affecting "Done" Button
+    t =    19.45s     Synthesize event
+    t =    19.78s     Wait for com.grahamdeno.louie to idle
+    t =    20.44s Tap "play" Button
+    t =    20.44s     Wait for com.grahamdeno.louie to idle
+    t =    20.45s     Find the "play" Button
+    t =    20.59s     Check for interrupting elements affecting "play" Button
+    t =    20.68s     Synthesize event
+    t =    21.10s     Wait for com.grahamdeno.louie to idle
+    t =    21.25s Waiting 40.0s for "Loop, time 2" Button to exist
+    t =    22.32s     Checking `Expect predicate `existsNoRetry == 1` for object "Loop, time 2" Button`
+    t =    22.32s         Checking existence of `"Loop, time 2" Button`
+    t =    22.40s         Capturing element debug description
+    t =    23.33s     Checking `Expect predicate `existsNoRetry == 1` for object "Loop, time 2" Button`
+    t =    23.34s         Checking existence of `"Loop, time 2" Button`
+    t =    23.40s         Capturing element debug description
+    t =    24.34s     Checking `Expect predicate `existsNoRetry == 1` for object "Loop, time 2" Button`
+    t =    24.34s         Checking existence of `"Loop, time 2" Button`
+    t =    24.48s         Capturing element debug description
+    t =    25.32s     Checking `Expect predicate `existsNoRetry == 1` for object "Loop, time 2" Button`
+    t =    25.32s         Checking existence of `"Loop, time 2" Button`
+    t =    25.40s         Capturing element debug description
+    t =    26.32s     Checking `Expect predicate `existsNoRetry == 1` for object "Loop, time 2" Button`
+    t =    26.32s         Checking existence of `"Loop, time 2" Button`
+    t =    26.40s         Capturing element debug description
+    t =    27.33s     Checking `Expect predicate `existsNoRetry == 1` for object "Loop, time 2" Button`
+    t =    27.33s         Checking existence of `"Loop, time 2" Button`
+    t =    27.43s         Capturing element debug description
+    t =    28.25s     Checking `Expect predicate `existsNoRetry == 1` for object "Loop, time 2" Button`
+    t =    28.25s         Checking existence of `"Loop, time 2" Button`
+    t =    28.69s         Capturing element debug description
+    t =    29.32s     Checking `Expect predicate `existsNoRetry == 1` for object "Loop, time 2" Button`
+    t =    29.32s         Checking existence of `"Loop, time 2" Button`
+    t =    29.50s         Capturing element debug description
+    t =    30.33s     Checking `Expect predicate `existsNoRetry == 1` for object "Loop, time 2" Button`
+    t =    30.34s         Checking existence of `"Loop, time 2" Button`
+    t =    30.66s         Capturing element debug description
+    t =    31.27s     Checking `Expect predicate `existsNoRetry == 1` for object "Loop, time 2" Button`
+    t =    31.27s         Checking existence of `"Loop, time 2" Button`
+    t =    31.44s         Capturing element debug description
+    t =    32.27s     Checking `Expect predicate `existsNoRetry == 1` for object "Loop, time 2" Button`
+    t =    32.27s         Checking existence of `"Loop, time 2" Button`
+    t =    32.32s         Capturing element debug description
+    t =    33.29s     Checking `Expect predicate `existsNoRetry == 1` for object "Loop, time 2" Button`
+    t =    33.29s         Checking existence of `"Loop, time 2" Button`
+    t =    33.39s         Capturing element debug description
+    t =    34.34s     Checking `Expect predicate `existsNoRetry == 1` for object "Loop, time 2" Button`
+    t =    34.34s         Checking existence of `"Loop, time 2" Button`
+    t =    34.48s Find the "play" Button
+    t =    34.82s Tear Down
+Test Case '-[LouieUITests.LouieUITests testPracticingAPartGoesAround]' passed (35.457 seconds).
+Test Case '-[LouieUITests.LouieUITests testTheKeyIsAskedForAndCheckedOnce]' started.
+    t =     0.00s Start Test at 2026-12-26 04:41:47.623
+    t =     0.07s Set Up
+    t =     0.08s Open com.grahamdeno.louie
+    t =     0.08s     Launch com.grahamdeno.louie
+    t =     0.08s         Terminate com.grahamdeno.louie:17853
+2026-12-26 04:41:48.804 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-26 04:41:48.804 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.68s         Setting up automation session
+    t =    10.42s         Wait for com.grahamdeno.louie to idle
+    t =    14.42s Waiting 8.0s for "key" SecureTextField to exist
+    t =    15.46s     Checking `Expect predicate `existsNoRetry == 1` for object "key" SecureTextField`
+    t =    15.46s         Checking existence of `"key" SecureTextField`
+    t =    16.10s Tap "key" SecureTextField
+    t =    16.10s     Wait for com.grahamdeno.louie to idle
+    t =    16.12s     Find the "key" SecureTextField
+    t =    16.32s     Check for interrupting elements affecting "key" SecureTextField
+    t =    16.50s     Synthesize event
+    t =    16.83s     Wait for com.grahamdeno.louie to idle
+    t =    18.14s Type '<redacted>' into "key" SecureTextField
+    t =    18.14s     Wait for com.grahamdeno.louie to idle
+    t =    18.48s     Find the "key" SecureTextField
+    t =    18.91s     Check for interrupting elements affecting "key" SecureTextField
+    t =    19.10s     Synthesize event
+    t =    19.49s     Wait for com.grahamdeno.louie to idle
+    t =    19.49s Tap "Check and save" Button
+    t =    19.49s     Wait for com.grahamdeno.louie to idle
+    t =    19.50s     Find the "Check and save" Button
+    t =    19.78s     Check for interrupting elements affecting "Check and save" Button
+    t =    19.98s     Synthesize event
+    t =    19.99s         Scroll element to visible
+    t =    20.00s         Find the "Check and save" Button
+    t =    20.36s         Computed hit point {201, 182} after scrolling to visible
+    t =    20.67s     Wait for com.grahamdeno.louie to idle
+    t =    21.08s Waiting 5.0s for "key-problem" StaticText to exist
+    t =    22.13s     Checking `Expect predicate `existsNoRetry == 1` for object "key-problem" StaticText`
+    t =    22.13s         Checking existence of `"key-problem" StaticText`
+    t =    22.38s Tap "key" SecureTextField
+    t =    22.38s     Wait for com.grahamdeno.louie to idle
+    t =    22.38s     Find the "key" SecureTextField
+    t =    22.63s     Check for interrupting elements affecting "key" SecureTextField
+    t =    22.83s     Synthesize event
+    t =    22.94s         Scroll element to visible
+    t =    22.95s         Find the "key" SecureTextField
+    t =    23.27s         Computed hit point {201, 339} after scrolling to visible
+    t =    23.61s     Wait for com.grahamdeno.louie to idle
+    t =    23.62s Type ' sk-ant-made-up-ke...' into "key" SecureTextField
+    t =    23.62s     Wait for com.grahamdeno.louie to idle
+    t =    23.64s     Find the "key" SecureTextField
+    t =    23.88s     Check for interrupting elements affecting "key" SecureTextField
+    t =    24.07s     Synthesize event
+    t =    24.78s     Wait for com.grahamdeno.louie to idle
+    t =    24.79s Tap "Check and save" Button
+    t =    24.79s     Wait for com.grahamdeno.louie to idle
+    t =    24.80s     Find the "Check and save" Button
+    t =    25.06s     Check for interrupting elements affecting "Check and save" Button
+    t =    25.34s     Synthesize event
+    t =    25.67s     Wait for com.grahamdeno.louie to idle
+    t =    26.48s Waiting 20.0s for "Add to my songs" Button to exist
+    t =    27.55s     Checking `Expect predicate `existsNoRetry == 1` for object "Add to my songs" Button`
+    t =    27.55s         Checking existence of `"Add to my songs" Button`
+    t =    28.12s Tear Down
+Test Case '-[LouieUITests.LouieUITests testTheKeyIsAskedForAndCheckedOnce]' passed (28.541 seconds).
+Test Case '-[LouieUITests.LouieUITests testTheMetronomeStartsChangesAndStops]' started.
+    t =     0.00s Start Test at 2026-12-26 04:42:16.166
+    t =     0.08s Set Up
+    t =     0.08s Open com.grahamdeno.louie
+    t =     0.08s     Launch com.grahamdeno.louie
+    t =     0.08s         Terminate com.grahamdeno.louie:18880
+2026-12-26 04:42:17.286 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-26 04:42:17.286 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.46s         Setting up automation session
+    t =     8.67s         Wait for com.grahamdeno.louie to idle
+    t =    11.26s Tap "metronome-start" Button
+    t =    11.26s     Wait for com.grahamdeno.louie to idle
+    t =    11.27s     Find the "metronome-start" Button
+    t =    11.83s     Check for interrupting elements affecting "metronome-start" Button
+    t =    11.91s     Synthesize event
+    t =    12.35s     Wait for com.grahamdeno.louie to idle
+    t =    12.38s Find the "metronome-start" Button
+    t =    12.66s Tap "Faster" Button
+    t =    12.66s     Wait for com.grahamdeno.louie to idle
+    t =    12.68s     Find the "Faster" Button
+    t =    12.76s     Check for interrupting elements affecting "plus" Button
+    t =    12.90s     Synthesize event
+    t =    13.24s     Wait for com.grahamdeno.louie to idle
+    t =    13.26s Find the "bpm" Any
+    t =    13.59s Tap "metronome-start" Button
+    t =    13.59s     Wait for com.grahamdeno.louie to idle
+    t =    13.61s     Find the "metronome-start" Button
+    t =    13.70s     Check for interrupting elements affecting "metronome-start" Button
+    t =    13.80s     Synthesize event
+    t =    14.12s     Wait for com.grahamdeno.louie to idle
+    t =    14.13s Find the "metronome-start" Button
+    t =    14.20s Tear Down
+Test Case '-[LouieUITests.LouieUITests testTheMetronomeStartsChangesAndStops]' passed (14.486 seconds).
+Test Case '-[LouieUITests.LouieUITests testTheOtherPagesOpen]' started.
+    t =     0.00s Start Test at 2026-12-26 04:42:30.653
+    t =     0.06s Set Up
+    t =     0.07s Open com.grahamdeno.louie
+    t =     0.07s     Launch com.grahamdeno.louie
+    t =     0.07s         Terminate com.grahamdeno.louie:20011
+2026-12-26 04:42:31.786 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-26 04:42:31.786 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.63s         Setting up automation session
+    t =     8.15s         Wait for com.grahamdeno.louie to idle
+    t =    10.93s Waiting 5.0s for "Guitar recorder" Button to exist
+    t =    11.95s     Checking `Expect predicate `existsNoRetry == 1` for object "Guitar recorder" Button`
+    t =    11.95s         Checking existence of `"Guitar recorder" Button`
+    t =    12.58s Find the "Guitar recorder" Button
+    t =    12.73s Swipe up Target Application 'com.grahamdeno.louie'
+    t =    12.73s     Wait for com.grahamdeno.louie to idle
+    t =    12.74s     Find the Target Application 'com.grahamdeno.louie'
+    t =    12.81s     Check for interrupting elements affecting "Louie" Application
+    t =    12.90s     Synthesize event
+    t =    13.35s     Wait for com.grahamdeno.louie to idle
+    t =    14.57s Tap "Guitar recorder" Button
+    t =    14.57s     Wait for com.grahamdeno.louie to idle
+    t =    14.58s     Find the "Guitar recorder" Button
+    t =    14.79s     Check for interrupting elements affecting "Guitar recorder" Button
+    t =    14.89s     Synthesize event
+    t =    15.20s     Wait for com.grahamdeno.louie to idle
+    t =    15.89s Waiting 5.0s for "Take 1 of 42" StaticText to exist
+    t =    16.95s     Checking `Expect predicate `existsNoRetry == 1` for object "Take 1 of 42" StaticText`
+    t =    16.95s         Checking existence of `"Take 1 of 42" StaticText`
+    t =    17.05s Tap Button (First Match)
+    t =    17.05s     Wait for com.grahamdeno.louie to idle
+    t =    17.06s     Find the Button (First Match)
+    t =    17.16s     Check for interrupting elements affecting "BackButton" Button
+    t =    17.22s     Synthesize event
+    t =    17.56s     Wait for com.grahamdeno.louie to idle
+    t =    18.00s Waiting 5.0s for "Click delay" Button to exist
+    t =    19.03s     Checking `Expect predicate `existsNoRetry == 1` for object "Click delay" Button`
+    t =    19.03s         Checking existence of `"Click delay" Button`
+    t =    19.15s Find the "Click delay" Button
+    t =    19.26s Tap "Click delay" Button
+    t =    19.26s     Wait for com.grahamdeno.louie to idle
+    t =    19.26s     Find the "Click delay" Button
+    t =    19.35s     Check for interrupting elements affecting "Click delay" Button
+    t =    19.52s     Synthesize event
+    t =    19.86s     Wait for com.grahamdeno.louie to idle
+    t =    20.29s Waiting 5.0s for "Start" StaticText to exist
+    t =    21.30s     Checking `Expect predicate `existsNoRetry == 1` for object "Start" StaticText`
+    t =    21.30s         Checking existence of `"Start" StaticText`
+    t =    21.35s         Capturing element debug description
+    t =    22.30s     Checking `Expect predicate `existsNoRetry == 1` for object "Start" StaticText`
+    t =    22.30s         Checking existence of `"Start" StaticText`
+    t =    22.37s         Capturing element debug description
+    t =    23.30s     Checking `Expect predicate `existsNoRetry == 1` for object "Start" StaticText`
+    t =    23.30s         Checking existence of `"Start" StaticText`
+    t =    23.37s         Capturing element debug description
+    t =    24.30s     Checking `Expect predicate `existsNoRetry == 1` for object "Start" StaticText`
+    t =    24.30s         Checking existence of `"Start" StaticText`
+    t =    24.41s         Capturing element debug description
+    t =    25.30s     Checking `Expect predicate `existsNoRetry == 1` for object "Start" StaticText`
+    t =    25.30s         Checking existence of `"Start" StaticText`
+    t =    25.36s         Capturing element debug description
+    t =    25.36s     Checking existence of `"Start" StaticText`
+    t =    25.45s Collecting debug information to assist test failure triage
+    t =    25.45s     Requesting snapshot of accessibility hierarchy for app with pid 20378
+    t =    25.56s Checking existence of `"Start" Button`
+    t =    25.67s Tap Button (First Match)
+    t =    25.67s     Wait for com.grahamdeno.louie to idle
+    t =    25.68s     Find the Button (First Match)
+    t =    26.01s     Check for interrupting elements affecting "BackButton" Button
+    t =    26.12s     Synthesize event
+    t =    26.50s     Wait for com.grahamdeno.louie to idle
+    t =    26.97s Waiting 5.0s for "Apple Music timing" Button to exist
+    t =    27.98s     Checking `Expect predicate `existsNoRetry == 1` for object "Apple Music timing" Button`
+    t =    27.99s         Checking existence of `"Apple Music timing" Button`
+    t =    28.12s Find the "Apple Music timing" Button
+    t =    28.33s Tap "Apple Music timing" Button
+    t =    28.33s     Wait for com.grahamdeno.louie to idle
+    t =    28.35s     Find the "Apple Music timing" Button
+    t =    28.54s     Check for interrupting elements affecting "Apple Music timing" Button
+    t =    28.70s     Synthesize event
+    t =    29.09s     Wait for com.grahamdeno.louie to idle
+    t =    29.54s Waiting 5.0s for "Check my taps" StaticText to exist
+    t =    30.55s     Checking `Expect predicate `existsNoRetry == 1` for object "Check my taps" StaticText`
+    t =    30.55s         Checking existence of `"Check my taps" StaticText`
+    t =    30.63s         Capturing element debug description
+    t =    31.56s     Checking `Expect predicate `existsNoRetry == 1` for object "Check my taps" StaticText`
+    t =    31.56s         Checking existence of `"Check my taps" StaticText`
+    t =    31.62s         Capturing element debug description
+    t =    32.55s     Checking `Expect predicate `existsNoRetry == 1` for object "Check my taps" StaticText`
+    t =    32.55s         Checking existence of `"Check my taps" StaticText`
+    t =    32.65s         Capturing element debug description
+    t =    33.61s     Checking `Expect predicate `existsNoRetry == 1` for object "Check my taps" StaticText`
+    t =    33.61s         Checking existence of `"Check my taps" StaticText`
+    t =    33.67s         Capturing element debug description
+    t =    34.55s     Checking `Expect predicate `existsNoRetry == 1` for object "Check my taps" StaticText`
+    t =    34.55s         Checking existence of `"Check my taps" StaticText`
+    t =    34.60s         Capturing element debug description
+    t =    34.61s     Checking existence of `"Check my taps" StaticText`
+    t =    34.67s Collecting debug information to assist test failure triage
+    t =    34.67s     Requesting snapshot of accessibility hierarchy for app with pid 20378
+    t =    34.75s Checking existence of `"Check my taps" Button`
+    t =    34.81s Tap Button (First Match)
+    t =    34.81s     Wait for com.grahamdeno.louie to idle
+    t =    34.82s     Find the Button (First Match)
+    t =    34.94s     Check for interrupting elements affecting "BackButton" Button
+    t =    35.00s     Synthesize event
+    t =    35.35s     Wait for com.grahamdeno.louie to idle
+    t =    35.77s Tap "Songbook" Button
+    t =    35.77s     Wait for com.grahamdeno.louie to idle
+    t =    35.78s     Find the "Songbook" Button
+    t =    35.93s     Check for interrupting elements affecting "book.closed" Button
+    t =    36.06s     Synthesize event
+    t =    36.40s     Wait for com.grahamdeno.louie to idle
+    t =    38.86s Tap "Sets, 1" Button
+    t =    38.86s     Wait for com.grahamdeno.louie to idle
+    t =    38.87s     Find the "Sets, 1" Button
+    t =    39.24s     Check for interrupting elements affecting "Sets, 1" Button
+    t =    39.37s     Synthesize event
+    t =    39.71s     Wait for com.grahamdeno.louie to idle
+    t =    39.72s Tap StaticText (First Match)
+    t =    39.72s     Wait for com.grahamdeno.louie to idle
+    t =    39.74s     Find the StaticText (First Match)
+    t =    40.27s     Check for interrupting elements affecting "Porch night" StaticText
+    t =    40.40s     Synthesize event
+    t =    40.76s     Wait for com.grahamdeno.louie to idle
+    t =    40.86s Waiting 5.0s for "Add songs" Button to exist
+    t =    41.88s     Checking `Expect predicate `existsNoRetry == 1` for object "Add songs" Button`
+    t =    41.88s         Checking existence of `"Add songs" Button`
+    t =    42.01s Tear Down
+Test Case '-[LouieUITests.LouieUITests testTheOtherPagesOpen]' passed (43.028 seconds).
+Test Case '-[LouieUITests.LouieUITests testTheSongbookGoesBackToTheLastSong]' started.
+    t =     0.00s Start Test at 2026-12-26 04:43:13.682
+    t =     0.05s Set Up
+    t =     0.05s Open com.grahamdeno.louie
+    t =     0.05s     Launch com.grahamdeno.louie
+    t =     0.05s         Terminate com.grahamdeno.louie:20378
+2026-12-26 04:43:14.787 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-26 04:43:14.787 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     2.34s         Setting up automation session
+    t =    10.81s         Wait for com.grahamdeno.louie to idle
+    t =    13.68s Waiting 5.0s for "left-off" Button to exist
+    t =    14.72s     Checking `Expect predicate `existsNoRetry == 1` for object "left-off" Button`
+    t =    14.72s         Checking existence of `"left-off" Button`
+    t =    15.62s Find the "left-off" Button
+    t =    15.83s Tap "left-off" Button
+    t =    15.83s     Wait for com.grahamdeno.louie to idle
+    t =    15.84s     Find the "left-off" Button
+    t =    16.31s     Check for interrupting elements affecting "left-off" Button
+    t =    16.47s     Synthesize event
+    t =    16.82s     Wait for com.grahamdeno.louie to idle
+    t =    17.27s Waiting 8.0s for Button (First Match) to exist
+    t =    18.32s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    18.32s         Checking existence of `Button (First Match)`
+    t =    18.75s Tear Down
+Test Case '-[LouieUITests.LouieUITests testTheSongbookGoesBackToTheLastSong]' passed (19.154 seconds).
+Test Case '-[LouieUITests.LouieUITests testTheTunerTunesAllSixStrings]' started.
+    t =     0.00s Start Test at 2026-12-26 04:43:32.837
+    t =     0.07s Set Up
+    t =     0.08s Open com.grahamdeno.louie
+    t =     0.08s     Launch com.grahamdeno.louie
+    t =     0.08s         Terminate com.grahamdeno.louie:22305
+2026-12-26 04:43:33.996 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-26 04:43:33.996 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.59s         Setting up automation session
+    t =    10.70s         Wait for com.grahamdeno.louie to idle
+    t =    14.35s Tap "Tuner" Button
+    t =    14.35s     Wait for com.grahamdeno.louie to idle
+    t =    14.36s     Find the "Tuner" Button
+    t =    15.39s     Check for interrupting elements affecting "tuningfork" Button
+    t =    15.63s     Synthesize event
+    t =    15.96s     Wait for com.grahamdeno.louie to idle
+    t =    17.31s Waiting 60.0s for "All in tune" StaticText to exist
+    t =    18.38s     Checking `Expect predicate `existsNoRetry == 1` for object "All in tune" StaticText`
+    t =    18.38s         Checking existence of `"All in tune" StaticText`
+    t =    18.61s         Capturing element debug description
+    t =    19.36s     Checking `Expect predicate `existsNoRetry == 1` for object "All in tune" StaticText`
+    t =    19.36s         Checking existence of `"All in tune" StaticText`
+    t =    19.51s         Capturing element debug description
+    t =    20.35s     Checking `Expect predicate `existsNoRetry == 1` for object "All in tune" StaticText`
+    t =    20.35s         Checking existence of `"All in tune" StaticText`
+    t =    20.61s         Capturing element debug description
+    t =    21.34s     Checking `Expect predicate `existsNoRetry == 1` for object "All in tune" StaticText`
+    t =    21.35s         Checking existence of `"All in tune" StaticText`
+    t =    21.47s         Capturing element debug description
+    t =    22.32s     Checking `Expect predicate `existsNoRetry == 1` for object "All in tune" StaticText`
+    t =    22.32s         Checking existence of `"All in tune" StaticText`
+    t =    22.61s         Capturing element debug description
+    t =    23.35s     Checking `Expect predicate `existsNoRetry == 1` for object "All in tune" StaticText`
+    t =    23.36s         Checking existence of `"All in tune" StaticText`
+    t =    23.57s         Capturing element debug description
+    t =    24.40s     Checking `Expect predicate `existsNoRetry == 1` for object "All in tune" StaticText`
+    t =    24.40s         Checking existence of `"All in tune" StaticText`
+    t =    26.30s         Capturing element debug description
+    t =    26.40s     Checking `Expect predicate `existsNoRetry == 1` for object "All in tune" StaticText`
+    t =    26.40s         Checking existence of `"All in tune" StaticText`
+    t =    26.86s         Capturing element debug description
+    t =    27.36s     Checking `Expect predicate `existsNoRetry == 1` for object "All in tune" StaticText`
+    t =    27.36s         Checking existence of `"All in tune" StaticText`
+    t =    27.85s         Capturing element debug description
+    t =    28.38s     Checking `Expect predicate `existsNoRetry == 1` for object "All in tune" StaticText`
+    t =    28.38s         Checking existence of `"All in tune" StaticText`
+    t =    28.61s         Capturing element debug description
+    t =    29.36s     Checking `Expect predicate `existsNoRetry == 1` for object "All in tune" StaticText`
+    t =    29.36s         Checking existence of `"All in tune" StaticText`
+    t =    29.59s         Capturing element debug description
+    t =    30.42s     Checking `Expect predicate `existsNoRetry == 1` for object "All in tune" StaticText`
+    t =    30.42s         Checking existence of `"All in tune" StaticText`
+    t =    30.93s         Capturing element debug description
+    t =    31.35s     Checking `Expect predicate `existsNoRetry == 1` for object "All in tune" StaticText`
+    t =    31.35s         Checking existence of `"All in tune" StaticText`
+    t =    31.53s         Capturing element debug description
+    t =    32.37s     Checking `Expect predicate `existsNoRetry == 1` for object "All in tune" StaticText`
+    t =    32.37s         Checking existence of `"All in tune" StaticText`
+    t =    32.54s Checking existence of `"Play Oh! Susanna" Button`
+    t =    32.72s Tear Down
+Test Case '-[LouieUITests.LouieUITests testTheTunerTunesAllSixStrings]' passed (33.247 seconds).
+Test Case '-[LouieUITests.LouieUITests testToolsChangeTheKeyAndSize]' started.
+    t =     0.00s Start Test at 2026-12-26 04:44:06.088
+    t =     0.10s Set Up
+    t =     0.10s Open com.grahamdeno.louie
+    t =     0.10s     Launch com.grahamdeno.louie
+    t =     0.10s         Terminate com.grahamdeno.louie:22867
+2026-12-26 04:44:07.239 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-26 04:44:07.240 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     7.22s         Setting up automation session
+    t =    16.80s         Wait for com.grahamdeno.louie to idle
+    t =    20.46s Tap "tools" Button
+    t =    20.46s     Wait for com.grahamdeno.louie to idle
+    t =    20.46s     Find the "tools" Button
+    t =    21.39s     Check for interrupting elements affecting "tools" Button
+    t =    22.77s     Synthesize event
+    t =    23.43s     Wait for com.grahamdeno.louie to idle
+    t =    24.01s Checking existence of `"Key" Other`
+    t =    25.12s Waiting 5.0s for "Key" Other to exist
+    t =    26.15s     Checking `Expect predicate `existsNoRetry == 1` for object "Key" Other`
+    t =    26.15s         Checking existence of `"Key" Other`
+    t =    26.32s Find the "Key" Other
+    t =    26.55s Tap "Key" Other[0.90, 0.50]
+    t =    26.55s     Wait for com.grahamdeno.louie to idle
+    t =    26.64s     Find the "Key" Other
+    t =    27.22s     Check for interrupting elements affecting "Key" Other
+    t =    27.51s     Synthesize event
+    t =    27.51s         Find the "Key" Other
+    t =    28.05s         Find the "Key" Other
+    t =    28.62s         Find the "Key" Other
+    t =    29.20s     Wait for com.grahamdeno.louie to idle
+    t =    30.27s Find the "Key" Other
+    t =    30.85s Tear Down
+Test Case '-[LouieUITests.LouieUITests testToolsChangeTheKeyAndSize]' passed (32.090 seconds).
+Test Case '-[LouieUITests.LouieUITests testWhenTheRecordingCannotPlayTheSongStillDoes]' started.
+    t =     0.00s Start Test at 2026-12-26 04:44:38.176
+    t =     0.06s Set Up
+    t =     0.06s Open com.grahamdeno.louie
+    t =     0.06s     Launch com.grahamdeno.louie
+    t =     0.06s         Terminate com.grahamdeno.louie:23686
+2026-12-26 04:44:39.286 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-26 04:44:39.286 xcodebuild[4644:18733] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.58s         Setting up automation session
+    t =     9.57s         Wait for com.grahamdeno.louie to idle
+    t =    12.48s Waiting 8.0s for "recording" Button to exist
+    t =    13.51s     Checking `Expect predicate `existsNoRetry == 1` for object "recording" Button`
+    t =    13.51s         Checking existence of `"recording" Button`
+    t =    13.94s Tap "play" Button
+    t =    13.94s     Wait for com.grahamdeno.louie to idle
+    t =    13.94s     Find the "play" Button
+    t =    14.03s     Check for interrupting elements affecting "play" Button
+    t =    14.10s     Synthesize event
+    t =    14.43s     Wait for com.grahamdeno.louie to idle
+    t =    14.46s Waiting 5.0s for "Play without the recording" Button to exist
+    t =    15.49s     Checking `Expect predicate `existsNoRetry == 1` for object "Play without the recording" Button`
+    t =    15.49s         Checking existence of `"Play without the recording" Button`
+    t =    15.92s Tap "Play without the recording" Button
+    t =    15.92s     Wait for com.grahamdeno.louie to idle
+    t =    16.44s     Find the "Play without the recording" Button
+    t =    16.61s     Check for interrupting elements affecting "Play without the recording" Button
+    t =    16.72s     Synthesize event
+    t =    17.06s     Wait for com.grahamdeno.louie to idle
+    t =    17.53s Waiting 8.0s for Button (First Match) to exist
+    t =    18.54s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    18.54s         Checking existence of `Button (First Match)`
+    t =    18.66s Tear Down
+Test Case '-[LouieUITests.LouieUITests testWhenTheRecordingCannotPlayTheSongStillDoes]' passed (18.897 seconds).
+Test Suite 'LouieUITests' passed at 2026-12-26 04:44:57.078.
+	 Executed 19 tests, with 0 failures (0 unexpected) in 820.567 (820.622) seconds
+Test Suite 'LouieUITests.xctest' passed at 2026-12-26 04:44:57.084.
+	 Executed 19 tests, with 0 failures (0 unexpected) in 820.567 (820.629) seconds
+Test Suite 'All tests' passed at 2026-12-26 04:44:57.084.
+	 Executed 19 tests, with 0 failures (0 unexpected) in 820.567 (820.631) seconds
+2026-12-26 04:45:00.170 xcodebuild[4644:18733] [MT] IDETestOperationsObserverDebug: 945.705 elapsed -- Testing started completed.
+2026-12-26 04:45:00.171 xcodebuild[4644:18733] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-26 04:45:00.171 xcodebuild[4644:18733] [MT] IDETestOperationsObserverDebug: 945.705 sec, +945.705 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/louie-ios/louie-ios/build/dd/Logs/Test/Test-Louie-2026.12.26_04-28-39-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

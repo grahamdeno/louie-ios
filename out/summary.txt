@@ -1,0 +1,100 @@
+Test Case '-[LouieTests.FillTests testAPartWithOneChordedLineRepeatsIt]' passed (0.007 seconds).
+Test Case '-[LouieTests.FillTests testEachPartSaysWhyItIsOnOrOff]' passed (0.010 seconds).
+Test Case '-[LouieTests.FillTests testNothingIsOfferedWithoutChordsOrRoom]' passed (0.001 seconds).
+Test Case '-[LouieTests.FillTests testPartsShapedAlikeStartOutChosen]' passed (0.003 seconds).
+Test Case '-[LouieTests.FillTests testThePatternSurvivesABackupAndComingBack]' passed (0.031 seconds).
+Test Case '-[LouieTests.FillTests testTheQuestionNamesTheParts]' passed (0.001 seconds).
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.053 (0.059) seconds
+Test Case '-[LouieTests.LibraryStoreTests testABackupIsCountedBeforeAnythingIsSaved]' passed (0.006 seconds).
+Test Case '-[LouieTests.LibraryStoreTests testABigLibraryOpensAndSortsQuickly]' passed (0.135 seconds).
+Test Case '-[LouieTests.LibraryStoreTests testAChangeIsSavedWhenTheAppGoesAway]' passed (0.007 seconds).
+Test Case '-[LouieTests.LibraryStoreTests testADamagedSaveOpensTheCopyAndKeepsTheDamagedFile]' passed (0.007 seconds).
+Test Case '-[LouieTests.LibraryStoreTests testAnImportIsStillThereNextTime]' passed (0.006 seconds).
+Test Case '-[LouieTests.LibraryStoreTests testAnImportThatCannotBeSavedLeavesTheLibraryAsItWas]' passed (0.006 seconds).
+Test Case '-[LouieTests.LibraryStoreTests testCoversStayWithTheirLibrary]' passed (0.016 seconds).
+Test Case '-[LouieTests.LibraryStoreTests testDamagedAndUnrelatedFilesChangeNothingAndSayWhy]' passed (0.006 seconds).
+Test Case '-[LouieTests.LibraryStoreTests testDeletingAndPuttingBackASong]' passed (0.004 seconds).
+Test Case '-[LouieTests.LibraryStoreTests testGoingBackBringsTheOldLibraryAndCanBeUndone]' passed (0.010 seconds).
+Test Case '-[LouieTests.LibraryStoreTests testImportsThatFailNeverPushOutAnOlderLibrary]' passed (0.142 seconds).
+Test Case '-[LouieTests.LibraryStoreTests testOnlyTheNewestFiveCopiesStay]' passed (0.096 seconds).
+Test Case '-[LouieTests.LibraryStoreTests testPartsLouieDoesNotKnowComeBackInTheNextBackup]' passed (0.005 seconds).
+Test Case '-[LouieTests.LibraryStoreTests testRecentlyDeletedSongsAreKeptThroughAnImport]' passed (0.020 seconds).
+	 Executed 14 tests, with 0 failures (0 unexpected) in 0.466 (2.614) seconds
+Test Case '-[LouieTests.LookupTests testAChartIsNotBoughtTwiceWhenOnlyTheWordsWereMissing]' passed (1.109 seconds).
+Test Case '-[LouieTests.LookupTests testAKeyIsFoundInWhatWasPasted]' passed (0.004 seconds).
+Test Case '-[LouieTests.LookupTests testALevelThatFailsBringsTheOldOneBack]' passed (1.782 seconds).
+Test Case '-[LouieTests.LookupTests testAPausedSearchCarriesOn]' passed (0.007 seconds).
+Test Case '-[LouieTests.LookupTests testASongComesBackWithEachChordOverItsWord]' passed (0.652 seconds).
+Test Case '-[LouieTests.LookupTests testChordsThatFailCanBeTriedAgainAndTheWordsStay]' passed (0.967 seconds).
+Test Case '-[LouieTests.LookupTests testEachProblemIsNamed]' passed (0.009 seconds).
+Test Case '-[LouieTests.LookupTests testLettingGoStopsTheLookup]' passed (1.883 seconds).
+Test Case '-[LouieTests.LookupTests testOfflineSaysSo]' passed (0.333 seconds).
+Test Case '-[LouieTests.LookupTests testOnlyTheLastFailureIsNamed]' passed (0.761 seconds).
+Test Case '-[LouieTests.LookupTests testPreviewPutsChordsOverWords]' passed (0.005 seconds).
+Test Case '-[LouieTests.LookupTests testStoppingASecondLookKeepsPastedWords]' passed (0.082 seconds).
+Test Case '-[LouieTests.LookupTests testStoppingBeforeTheWordsAreFoundKeepsTheChart]' passed (1.013 seconds).
+Test Case '-[LouieTests.LookupTests testStoppingWhileChordsArePlacedKeepsTheChart]' passed (1.320 seconds).
+Test Case '-[LouieTests.LookupTests testStrangeLibraryEntriesAreCutDownOrLeftOut]' passed (0.015 seconds).
+Test Case '-[LouieTests.LookupTests testTheKeyGoesOnlyToAnthropicAndNeverIntoABackup]' passed (0.120 seconds).
+Test Case '-[LouieTests.LookupTests testTheKeyIsNotSentOnToAnotherAddress]' passed (0.034 seconds).
+Test Case '-[LouieTests.LookupTests testTheLibraryIsAskedMoreLooselyUntilItHasTheSong]' passed (0.005 seconds).
+Test Case '-[LouieTests.LookupTests testWithoutAKeyNothingIsSent]' passed (0.014 seconds).
+Test Case '-[LouieTests.LookupTests testWithoutChordsTheWordsAreStillThere]' passed (0.399 seconds).
+Test Case '-[LouieTests.LookupTests testWithoutItsKeyAFoundSongStaysAndAGuessIsNamed]' passed (0.763 seconds).
+Test Case '-[LouieTests.LookupTests testWithoutWordsTheChordsAreThereAndPastedWordsGoIn]' passed (1.983 seconds).
+	 Executed 22 tests, with 0 failures (0 unexpected) in 13.263 (13.283) seconds
+Test Case '-[LouieTests.MusicTests testACallStopsThePageAndPlayOutsideBringsItBack]' passed (6.949 seconds).
+Test Case '-[LouieTests.MusicTests testALateSoundIsQuieted]' passed (1.975 seconds).
+Test Case '-[LouieTests.MusicTests testALinkTakenAwayLeavesNothingToPlay]' passed (1.822 seconds).
+Test Case '-[LouieTests.MusicTests testAnotherRecordingLetsTheOldOneGo]' passed (0.934 seconds).
+Test Case '-[LouieTests.MusicTests testAPartAtTheEndGoesAround]' passed (6.626 seconds).
+Test Case '-[LouieTests.MusicTests testAPlaceThatTakesAWhileToLoadDoesNotStopTheSong]' passed (2.844 seconds).
+Test Case '-[LouieTests.MusicTests testAStartThatNeverAnswersHoldsNothingUp]' passed (0.690 seconds).
+Test Case '-[LouieTests.MusicTests testEachProblemIsSaidAndTheSongIsUnchanged]' passed (2.896 seconds).
+Test Case '-[LouieTests.MusicTests testLeavingTheAppPausesTheRecording]' passed (0.832 seconds).
+Test Case '-[LouieTests.MusicTests testLineTimesAreLearnedOnceAndKept]' passed (0.325 seconds).
+Test Case '-[LouieTests.MusicTests testNothingIsAskedBeforeApplesQuestionIsAnswered]' passed (0.003 seconds).
+Test Case '-[LouieTests.MusicTests testNothingIsKeptWhenTheLibraryIsOutOfReachAndNoneWhenItHasNoTimes]' passed (0.926 seconds).
+Test Case '-[LouieTests.MusicTests testStoppingWhileItStartsLeavesNothingPlaying]' passed (2.756 seconds).
+Test Case '-[LouieTests.MusicTests testThePageDoesNotStartItself]' passed (4.094 seconds).
+Test Case '-[LouieTests.MusicTests testThePageFollowsTheRecordingThroughPauseAndSkip]' passed (3.890 seconds).
+Test Case '-[LouieTests.MusicTests testTheTimingCheckReports]' passed (6.045 seconds).
+	 Executed 16 tests, with 0 failures (0 unexpected) in 43.606 (43.621) seconds
+Test Case '-[LouieTests.SheetTests testAChordIsShownOverTheWordItBelongsTo]' passed (0.002 seconds).
+Test Case '-[LouieTests.SheetTests testALevelSlideGoesToTheWordBeside]' passed (0.001 seconds).
+Test Case '-[LouieTests.SheetTests testALongTabIsCutIntoPiecesThatFit]' passed (0.006 seconds).
+Test Case '-[LouieTests.SheetTests testASongRunsThroughEveryLineInOrder]' passed (0.085 seconds).
+Test Case '-[LouieTests.SheetTests testASongThatOpensWithoutChordsMarksItsOwnFirstLine]' passed (0.003 seconds).
+Test Case '-[LouieTests.SheetTests testAWeekCountsEachDay]' passed (0.001 seconds).
+Test Case '-[LouieTests.SheetTests testChordBarsStayInsideThePage]' passed (0.030 seconds).
+Test Case '-[LouieTests.SheetTests testDrawingAFrameIsQuick]' passed (0.028 seconds).
+Test Case '-[LouieTests.SheetTests testFontsAreInTheApp]' passed (0.021 seconds).
+Test Case '-[LouieTests.SheetTests testOnlyTheChordToHoldIsLit]' passed (0.009 seconds).
+Test Case '-[LouieTests.SheetTests testPlayCarriesOnFromAPause]' passed (0.010 seconds).
+Test Case '-[LouieTests.SheetTests testRowsRunDownThePageWithoutOverlapping]' passed (0.065 seconds).
+Test Case '-[LouieTests.SheetTests testTheLineBeingSungIsMarkedAndHoldsTheLitChord]' passed (0.040 seconds).
+	 Executed 13 tests, with 0 failures (0 unexpected) in 0.301 (0.431) seconds
+	 Executed 71 tests, with 0 failures (0 unexpected) in 57.689 (60.010) seconds
+	 Executed 71 tests, with 0 failures (0 unexpected) in 57.689 (60.012) seconds
+Test Case '-[LouieUITests.LouieUITests testAccessibilityAudit]' passed (200.293 seconds).
+Test Case '-[LouieUITests.LouieUITests testAChordIsHeldAndSlidToAnotherWord]' passed (29.293 seconds).
+Test Case '-[LouieUITests.LouieUITests testADamagedBackupSaysSoAndChangesNothing]' passed (50.234 seconds).
+Test Case '-[LouieUITests.LouieUITests testAddASongByHand]' passed (29.802 seconds).
+Test Case '-[LouieUITests.LouieUITests testAPinchMakesTheWordsSmaller]' passed (53.723 seconds).
+Test Case '-[LouieUITests.LouieUITests testAPlayedSongIsCounted]' passed (57.513 seconds).
+Test Case '-[LouieUITests.LouieUITests testASongPlaysWithItsRecording]' passed (32.834 seconds).
+Test Case '-[LouieUITests.LouieUITests testFillTheRestThenMoveAChordInEveryVerse]' passed (51.053 seconds).
+Test Case '-[LouieUITests.LouieUITests testGetASongAndAddIt]' passed (32.213 seconds).
+Test Case '-[LouieUITests.LouieUITests testImportShowsCountsThenBringsTheSongs]' passed (23.599 seconds).
+Test Case '-[LouieUITests.LouieUITests testOpenPlayAndStopASong]' passed (35.111 seconds).
+Test Case '-[LouieUITests.LouieUITests testPracticingAPartGoesAround]' passed (35.457 seconds).
+Test Case '-[LouieUITests.LouieUITests testTheKeyIsAskedForAndCheckedOnce]' passed (28.541 seconds).
+Test Case '-[LouieUITests.LouieUITests testTheMetronomeStartsChangesAndStops]' passed (14.486 seconds).
+Test Case '-[LouieUITests.LouieUITests testTheOtherPagesOpen]' passed (43.028 seconds).
+Test Case '-[LouieUITests.LouieUITests testTheSongbookGoesBackToTheLastSong]' passed (19.154 seconds).
+Test Case '-[LouieUITests.LouieUITests testTheTunerTunesAllSixStrings]' passed (33.247 seconds).
+Test Case '-[LouieUITests.LouieUITests testToolsChangeTheKeyAndSize]' passed (32.090 seconds).
+Test Case '-[LouieUITests.LouieUITests testWhenTheRecordingCannotPlayTheSongStillDoes]' passed (18.897 seconds).
+	 Executed 19 tests, with 0 failures (0 unexpected) in 820.567 (820.622) seconds
+	 Executed 19 tests, with 0 failures (0 unexpected) in 820.567 (820.629) seconds
+	 Executed 19 tests, with 0 failures (0 unexpected) in 820.567 (820.631) seconds
